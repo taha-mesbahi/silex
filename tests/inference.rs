@@ -1,6 +1,6 @@
 //! Offline end-to-end fixtures with dense, sparse and sharded Qwen3 weights.
 mod common;
-use common::{checkpoint, fixture};
+use common::checkpoint;
 use serde_json::{Value, json};
 use std::{path::Path, process::Command};
 
@@ -187,7 +187,7 @@ fn sharded_metal_plans_keep_the_same_greedy_tokens() {
     for (moe, budget, mode) in [(false, "130", "streamed"), (true, "133", "expert-cache")] {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path();
-        fixture(dir, moe, 2, true);
+        common::fixture(dir, moe, 2, true);
         let sample = |mib: &str| {
             let output = Command::new(env!("CARGO_BIN_EXE_silex"))
                 .env("SILEX_HOME", dir.join("cache"))
