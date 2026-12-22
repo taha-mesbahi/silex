@@ -140,7 +140,7 @@ Silex is alpha software.
 
 - One request at a time, text only. No GGUF, images, tools or batching.
 - Qwen3, Qwen2, Qwen3-MoE and part of the Llama family, with a ChatML template.
-- Tested on one M5 Pro. M1 to M4 Macs use the previous kernels and have not been measured.
+- Tested on one M5 Pro. M1 to M4 Macs use the previous kernels, checked at each start, and have not been measured.
 - Vulkan is experimental. CUDA compiles but has never run on an NVIDIA GPU.
 - The API has no password. It listens on your machine only. Cached prompts are stored unencrypted in a private folder. `--disk-mib 0` turns that off. [Security notes](SECURITY.md).
 

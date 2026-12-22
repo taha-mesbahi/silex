@@ -63,6 +63,9 @@ fn check_projections<const WIDTH: usize>() -> Result<()> {
             if tile == 2 && !(backend.affine && matrix.bits == 4) {
                 continue;
             }
+            if tile == 32 && !backend.tiled {
+                continue;
+            }
             autoreleasepool(|| -> Result<()> {
                 let cmd = backend.queue.new_command_buffer();
                 let e = cmd.new_compute_command_encoder();
@@ -294,13 +297,32 @@ fn tiny(width: usize, dim: usize, vocab: usize, bias: bool, mixed: bool) -> Resu
     })
 }
 
+/// Prompt kernels, from the newest GPU to the plainest. A newer GPU must also
+/// run the older ones, or a regression would only show on other people's Macs.
+const PATHS: [&str; 3] = ["neural", "simd", "basic"];
+/// Returns false when this GPU cannot run the requested kernels.
+fn force(b: &mut Apple, path: &str) -> bool {
+    if path != "neural" {
+        b.neural = None;
+    }
+    if path == "basic" {
+        b.tiled = false;
+    }
+    b.prompt_kernel() == path
+}
+
 /// Queued pages, page boundaries and tile sizes must not change one KV byte.
 #[test]
 fn queued_prompt_pages_match_single_pages_bit_for_bit() -> Result<()> {
     let Some(device) = Device::system_default() else {
         return Ok(());
     };
-    for strict in [false, true] {
+    let mut tested = 0;
+    for (strict, path) in PATHS
+        .map(|path| (false, path))
+        .into_iter()
+        .chain([(true, "simd"), (true, "basic")])
+    {
         let mut m = tiny(2048, 64, 72, false, false)?;
         let stride = m.c.kv_stride();
         let mut backend = Apple::new(&mut m, 256 * stride, strict)?;
@@ -309,6 +331,11 @@ fn queued_prompt_pages_match_single_pages_bit_for_bit() -> Result<()> {
             backend.neural.is_some(),
             !strict && neural::supported(&device)
         );
+        assert_eq!(backend.tiled, device.supports_family(MTLGPUFamily::Apple7));
+        if !force(&mut backend, path) {
+            continue;
+        }
+        tested += 1;
         for count in [1, 16, 17, 33, 64, 65, 135, 200] {
             let ids: Vec<u32> = (0..count).map(|i| (i * 7 % 72) as u32).collect();
             backend.kv().fill(0);
@@ -333,19 +360,20 @@ fn queued_prompt_pages_match_single_pages_bit_for_bit() -> Result<()> {
             assert_eq!(token, expected, "{count} tokens");
             assert!(
                 backend.kv() == kv,
-                "KV differs for {count} tokens, strict {strict}"
+                "KV differs for {count} tokens, {path}, strict {strict}"
             );
             // Resume after a prefix hit, then cancel with pages in flight.
-            // A saved partial page can resume at any position.
+            // The SIMD tiles round full pages and tails differently, so
+            // only a page boundary gives them the same bytes.
             for start in [BATCH, 45, 77] {
-                if count <= start || (strict && start != BATCH) {
+                if count <= start || (path == "simd" && start != BATCH) {
                     continue;
                 }
                 let rest = backend.prefill(&m, &ids[start..], start, &mut || true)?;
                 assert_eq!(rest, expected);
                 assert!(
                     backend.kv() == kv,
-                    "KV differs for {count} tokens resumed at {start}, strict {strict}"
+                    "KV differs for {count} tokens resumed at {start}, {path}, strict {strict}"
                 );
             }
             if pages > 0 {
@@ -354,12 +382,13 @@ fn queued_prompt_pages_match_single_pages_bit_for_bit() -> Result<()> {
             }
         }
     }
+    assert!(tested >= 2, "the basic kernels run everywhere");
     Ok(())
 }
 
 /// Every store mode is covered: plain, bias, residual and SwiGLU.
 #[test]
-fn neural_prompt_logits_match_strict_f32() -> Result<()> {
+fn prompt_kernels_match_strict_f32() -> Result<()> {
     if Device::system_default().is_none() {
         return Ok(());
     }
@@ -369,34 +398,46 @@ fn neural_prompt_logits_match_strict_f32() -> Result<()> {
         (2048, 64, 150, true, true),
     ] {
         let ids: Vec<u32> = (0..count).map(|i| (i * 11 % 72) as u32).collect();
-        let run = |strict: bool| -> Result<(Vec<f32>, Vec<u8>)> {
+        // The basic kernels only use plain FP32 sums and serve as reference.
+        let run = |strict: bool, path: &str| -> Result<Option<(Vec<f32>, Vec<u8>)>> {
             let mut m = tiny(width, dim, 72, bias, mixed)?;
             let bytes = count * m.c.kv_stride();
             let mut backend = Apple::new(&mut m, bytes, strict)?;
-            backend.prefill(&m, &ids, 0, &mut || true)?;
-            Ok((backend.logits(72).to_vec(), backend.kv().to_vec()))
-        };
-        let ((want, reference), (got, kv)) = (run(true)?, run(false)?);
-        // FP32 rounding can move an INT8 value across a boundary, by one step.
-        let mut moved = 0;
-        for (a, b) in reference.chunks(dim + 4).zip(kv.chunks(dim + 4)) {
-            for (&x, &y) in a[4..].iter().zip(&b[4..]) {
-                let step = (x as i8).abs_diff(y as i8);
-                assert!(step <= 1, "width {width}: KV moved by {step}");
-                moved += usize::from(step);
+            if !force(&mut backend, path) {
+                return Ok(None);
             }
+            backend.prefill(&m, &ids, 0, &mut || true)?;
+            Ok(Some((backend.logits(72).to_vec(), backend.kv().to_vec())))
+        };
+        let (want, reference) = run(true, "basic")?.unwrap();
+        for path in PATHS {
+            let Some((got, kv)) = run(false, path)? else {
+                continue;
+            };
+            // FP32 rounding can move an INT8 value across a boundary, by one step.
+            let mut moved = 0;
+            for (a, b) in reference.chunks(dim + 4).zip(kv.chunks(dim + 4)) {
+                for (&x, &y) in a[4..].iter().zip(&b[4..]) {
+                    let step = (x as i8).abs_diff(y as i8);
+                    assert!(step <= 1, "width {width}, {path}: KV moved by {step}");
+                    moved += usize::from(step);
+                }
+            }
+            assert!(
+                moved * 1000 <= kv.len(),
+                "{moved} of {} KV values",
+                kv.len()
+            );
+            let peak = |v: &[f32]| v.iter().fold(0f32, |m, v| m.max(v.abs()));
+            let delta: Vec<f32> = want.iter().zip(&got).map(|(a, b)| a - b).collect();
+            let error = peak(&delta) / peak(&want);
+            // Without a moved value, only FP32 rounding remains.
+            let limit = if moved == 0 { 2e-5 } else { 1e-3 };
+            assert!(
+                error < limit,
+                "width {width}, {path}: relative error {error}"
+            );
         }
-        assert!(
-            moved * 1000 <= kv.len(),
-            "{moved} of {} KV values",
-            kv.len()
-        );
-        let peak = |v: &[f32]| v.iter().fold(0f32, |m, v| m.max(v.abs()));
-        let delta: Vec<f32> = want.iter().zip(&got).map(|(a, b)| a - b).collect();
-        let error = peak(&delta) / peak(&want);
-        // Without a moved value, only FP32 rounding remains.
-        let limit = if moved == 0 { 2e-5 } else { 1e-3 };
-        assert!(error < limit, "width {width}: relative error {error}");
     }
     Ok(())
 }

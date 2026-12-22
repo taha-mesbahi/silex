@@ -91,7 +91,7 @@ Prompt attention works the same way for positions from 64 on. One SIMD group han
 
 Pages of up to 64 tokens are queued two at a time. Waiting for each page would let the GPU clock drop. Cancellation drains the queue before the session is reused. Streamed layers and paged experts share staging buffers, so their pages still run one by one.
 
-The element layout inside a cooperative tensor belongs to the driver. At each start, Silex multiplies small random matrices, compares the results with FP64 and compares attention with the FP32 kernel. A failed check, an older GPU or an older system selects the kernels of the next section. `GET /health` reports `prompt_kernel` as `neural` or `simd`. Prefix keys include it, so pages from one path never seed the other. `--backend metal-strict` always uses `simd`.
+The element layout inside a cooperative tensor belongs to the driver. At each start, Silex multiplies small random matrices, compares the results with FP64 and compares attention with the FP32 kernel. A failed check, an older GPU or an older system selects the kernels of the next section. Those kernels use 8 by 8 SIMD matrices, need an Apple7 GPU (M1 or newer) and pass the same FP64 check at each start. If they fail too, Silex uses plain FP32 tiles of four positions. `GET /health` reports `prompt_kernel` as `neural`, `simd` or `basic`. Prefix keys include it, so pages from one path never seed the other. `--backend metal-strict` never uses `neural`.
 
 [Measurements and precision](../benchmarks/v0.5/README.md)
 

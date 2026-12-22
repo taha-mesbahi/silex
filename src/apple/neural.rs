@@ -167,11 +167,11 @@ impl Neural {
             attention: pipeline("attend".into())?,
             heads: c.heads,
         };
-        let check = SelfTest::new(d, queue, &neural, batch);
+        let check = SelfTest::new(d, queue, batch);
         for &n in widths {
-            check.projection(n)?;
+            check.projection(&neural, n)?;
         }
-        check.attention(c, simd_attention)?;
+        check.attention(&neural, c, simd_attention)?;
         Ok(neural)
     }
     pub(super) fn handles(w: &Matrix) -> bool {

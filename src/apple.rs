@@ -27,6 +27,8 @@ pub struct Apple {
     prompt_batch: usize,
     experts: Option<experts::Banks>,
     neural: Option<neural::Neural>,
+    /// The 8 by 8 tiles passed the startup check on this GPU.
+    tiled: bool,
     projections: Vec<[Pipeline; 6]>,
     affine: bool,
     qkv: Pipeline,
@@ -179,6 +181,35 @@ fn upload_matrix(d: &DeviceRef, mat: &mut Matrix) -> Buffer {
     buffer
 }
 
+/// The 8 by 8 tiles need an Apple7 GPU, from the M1 on. A virtual GPU can
+/// compile them and still return wrong numbers.
+fn tiles_work(
+    d: &DeviceRef,
+    queue: &CommandQueueRef,
+    m: &Model,
+    projections: &[[Pipeline; 6]],
+    batch: usize,
+) -> bool {
+    if !d.supports_family(MTLGPUFamily::Apple7) {
+        return false;
+    }
+    let check = selftest::SelfTest::new(d, queue, batch);
+    let mut seen = BTreeSet::new();
+    for (w, kernels) in m.matrices.iter().zip(projections) {
+        if !seen.insert((w.bits, w.cols)) {
+            continue;
+        }
+        let pages = [(&kernels[2], BATCH), (&kernels[4], PREFILL)];
+        // Q8 has a single page size, stored twice.
+        let pages = if w.bits == 4 { pages } else { [pages[0]; 2] };
+        if let Err(e) = check.tiles(w.bits, w.cols, pages) {
+            eprintln!("fast prompt kernels unavailable, using basic ones: {e}");
+            return false;
+        }
+    }
+    true
+}
+
 enum Input<'a> {
     Ids(&'a [u32]),
     Winner(&'a Buffer),
@@ -277,6 +308,10 @@ impl Apple {
                     .new_compute_pipeline_state_with_function(&f)
                     .map_err(|e| anyhow!("{e}"))?;
                 ensure!(p.thread_execution_width() == 32, "expected 32 lanes");
+                ensure!(
+                    p.max_total_threads_per_threadgroup() >= 128,
+                    "{name} needs 128 threads"
+                );
                 Ok(p)
             };
             let mut compiled = HashMap::new();
@@ -351,6 +386,7 @@ impl Apple {
                 Some(experts::Banks::new(&d, m, slots, &pipeline)?)
             };
             let queue = d.new_command_queue();
+            let tiled = tiles_work(&d, &queue, m, &projections, prompt_batch);
             let neural = if strict {
                 None
             } else {
@@ -366,6 +402,7 @@ impl Apple {
             Ok(Self {
                 queue,
                 neural,
+                tiled,
                 stream_start,
                 prompt_batch,
                 experts,
@@ -477,7 +514,8 @@ impl Apple {
             }
             let aligned = self.affine && w.bits == 4 && w.cols.is_multiple_of(512);
             let count = batch - skip;
-            let (variant, rows, tile) = if self.experts.is_none()
+            let (variant, rows, tile) = if self.tiled
+                && self.experts.is_none()
                 && output == Output::CacheOnly
                 && (batch == 32 || batch == PREFILL)
                 && w.rows.is_multiple_of(32)
@@ -677,8 +715,10 @@ impl Backend for Apple {
     fn prompt_kernel(&self) -> &'static str {
         if self.neural.is_some() {
             "neural"
-        } else {
+        } else if self.tiled {
             "simd"
+        } else {
+            "basic"
         }
     }
     fn expert_cache(&self) -> Option<(u64, u64)> {

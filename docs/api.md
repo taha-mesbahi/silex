@@ -2,7 +2,7 @@
 
 Start `silex serve --model qwen3 --speculate 0` after pulling the preset. The server binds to `127.0.0.1:8787`. Change the port with `--port`. The model name can be `silex` or the ID returned by `/v1/models`.
 
-On Apple Silicon, the default Metal path enables accelerated Q4 decoding on compatible wide models. Start with `--backend metal-strict` to retain the v0.2 FP32 reduction order. The server reports the active mode in `GET /health`, with `prompt_kernel` set to `neural` on M5 GPUs and `simd` elsewhere. Each mode has its own prefix cache keys.
+On Apple Silicon, the default Metal path enables accelerated Q4 decoding on compatible wide models. Start with `--backend metal-strict` to retain the v0.2 FP32 reduction order. The server reports the active mode in `GET /health`, with `prompt_kernel` set to `neural` on M5 GPUs, `simd` on earlier Apple Silicon and `basic` when the GPU fails the startup check. Each mode has its own prefix cache keys.
 
 `GET /health` includes the active `memory` plan with byte estimates, context capacity, streamed layer count and expert slots per layer. The HTTP summary is a startup snapshot. The CLI includes cumulative selections and uploads in `expert_cache` after each measured run with a smaller expert bank. The optional draft has its own `draft_memory` plan. A repeat of the last successful prompt can reuse its first token. Check `first_token_reused` in the metrics before comparing latency.
 

@@ -190,7 +190,8 @@ inline void prefill4(device const uint *w,device const float *x,device float *y,
     simdgroup_load(indices,scratch,8);
     uint r[2],c[2];
     for(uint j=0;j<2;j++) {
-        uint index=uint(indices.thread_elements()[j]);
+        // Never write outside the page, even if a GPU lacks this layout.
+        uint index=min(uint(indices.thread_elements()[j]),63u);
         r[j]=index/8;
         c[j]=row+index%8;
     }

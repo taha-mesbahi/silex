@@ -45,10 +45,10 @@ The split is both faster and more precise than the previous kernel. A single FP1
 
 ## Output checks
 
-- With the same build, a prompt gives the same cache bytes and the same first token for every page size, tile size and resume position. A test compares them byte for byte.
+- On the M5 path, a prompt gives the same cache bytes and the same first token for every page size, tile size and resume position. A test compares them byte for byte. The older SIMD tiles only guarantee this at page boundaries. Elsewhere the last FP32 bit can differ.
 - Silex 0.5 produced the same 16 token IDs as 0.4 in five of the seven cases. The other two shared 13 and 12 tokens. Random weights give almost equal scores to many tokens, so tiny rounding differences can decide the winner. MLX-LM matched all 16 IDs of 0.4 in two cases.
 - On a small random model with a 150-token prompt, one INT8 cache value out of 79,200 moved by one step compared with `metal-strict`. The two other fixtures had no moved value and a logit error below 1e-6.
-- At each start, Silex compares the new kernels with FP64 and with the FP32 attention kernel. If a check fails, or on an older GPU, it uses the 0.4 kernels. `GET /health` reports the choice as `prompt_kernel`.
+- At each start, Silex compares the new kernels with FP64 and with the FP32 attention kernel. If a check fails, or on an older GPU, it uses the 0.4 kernels. Those are checked in the same way and have a plain fallback. `GET /health` reports the choice as `prompt_kernel`: `neural`, `simd` or `basic`.
 
 `--backend metal-strict` never uses the matrix units.
 
@@ -57,7 +57,8 @@ The split is both faster and more precise than the previous kernel. A single FP1
 - One machine: Apple M5 Pro, 48 GiB, macOS 27.2, AC power, `pmset` power mode 2. Other work was running, with a load average between 7 and 13. The engines were interleaved so that this load affects all of them.
 - The [0.3](../v0.3/README.md) and [0.4](../v0.4/README.md) reports used power mode 1, which lowers clock speeds. Do not compare their times with these.
 - Real 4B, 8B, 14B, 32B and 30B-A3B checkpoints have **not** been run with 0.5. Answer quality with real weights still needs the checks from the 0.3 report.
-- M1 to M4 GPUs have no matrix units. They benefit from queued pages only, and we have not measured them.
+- M1 to M4 GPUs have no matrix units. They benefit from queued pages only, and we have not run or measured Silex on them. The startup check covers their kernels, and the tests run them on the M5 too.
+- GitHub's virtual Macs report an Apple5 GPU. It returned unstable numbers with the 8 by 8 SIMD tiles, which need Apple7. Silex now refuses the tiles there and uses the basic kernels, which passed every test. The FP64 check alone caught this GPU in 40 runs out of 40, and never rejected the M5.
 
 ## Reproduce
 

@@ -6,7 +6,8 @@ Silex 0.5 returns the first token 1.9 to 2.8 times faster than 0.4 on an M5 Pro.
 
 **New**
 
-- Prompt projections and attention on the matrix units of M5 GPUs, with a check at each start and a fallback
+- Prompt projections and attention on the matrix units of M5 GPUs, with a fallback
+- A check of the prompt kernels at each start. Silex refuses a GPU path that returns wrong numbers
 - `silex fit`, layer streaming and an expert cache for models larger than the memory budget
 - Presets for Qwen3 8B, 14B, 32B and 30B-A3B
 - Temperature, top-p, seed and stop sequences in the command line and both APIs

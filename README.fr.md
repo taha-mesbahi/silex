@@ -106,7 +106,7 @@ Silex est une version alpha.
 
 - Une requête à la fois, en texte. Pas de GGUF, d’images, d’outils ni de traitement par lots.
 - Qwen3, Qwen2, Qwen3-MoE et une partie de la famille Llama, avec un gabarit ChatML.
-- Testé sur un seul M5 Pro. Les Mac M1 à M4 utilisent les noyaux précédents et n’ont pas été mesurés.
+- Testé sur un seul M5 Pro. Les Mac M1 à M4 utilisent les noyaux précédents, contrôlés à chaque démarrage, et n’ont pas été mesurés.
 - Vulkan est expérimental. CUDA compile mais n’a jamais tourné sur un GPU NVIDIA.
 - L’API n’a pas de mot de passe et n’écoute que sur ta machine. Le cache des prompts est stocké en clair dans un dossier privé. `--disk-mib 0` le désactive. [Notes de sécurité](SECURITY.md).
 
