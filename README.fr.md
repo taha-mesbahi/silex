@@ -36,7 +36,22 @@ silex pull qwen3
 silex serve --model qwen3 --speculate 0 --open
 ```
 
-Tu peux aussi double-cliquer sur `Install.command`, qui installe Silex pour ton compte et lance le chat. L’application n’est pas notarisée par Apple.
+### Sans Rust
+
+La [dernière version](https://github.com/taha-mesbahi/silex/releases/latest) contient un programme déjà compilé pour Apple Silicon. Vérifie son empreinte, puis installe-le pour ton compte :
+
+```sh
+curl -LO https://github.com/taha-mesbahi/silex/releases/download/v0.5.0/silex-0.5.0-darwin-arm64.zip
+curl -LO https://github.com/taha-mesbahi/silex/releases/download/v0.5.0/silex-0.5.0-darwin-arm64.zip.sha256
+shasum -a 256 -c silex-0.5.0-darwin-arm64.zip.sha256
+unzip silex-0.5.0-darwin-arm64.zip
+cd silex-0.5.0-darwin-arm64
+./install.sh
+```
+
+Continue avec `export PATH`, `silex pull` et `silex serve` ci-dessus. Le programme n’est pas notarisé par Apple. Si tu le télécharges avec un navigateur, macOS le bloque tant que tu ne l’autorises pas dans Réglages Système → Confidentialité et sécurité.
+
+Depuis le dossier source, tu peux aussi double-cliquer sur `Install.command`, qui installe Silex et lance le chat.
 
 ## Le premier token en v0.5
 

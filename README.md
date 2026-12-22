@@ -36,7 +36,22 @@ silex pull qwen3
 silex serve --model qwen3 --speculate 0 --open
 ```
 
-You can also double-click `Install.command`. It installs Silex for your account and starts the chat. The build is not notarized by Apple. On Linux, the CPU path needs the OpenSSL headers and `pkg-config`.
+### Without Rust
+
+The [latest release](https://github.com/taha-mesbahi/silex/releases/latest) has a compiled version for Apple Silicon. Check its digest, then install it for your account:
+
+```sh
+curl -LO https://github.com/taha-mesbahi/silex/releases/download/v0.5.0/silex-0.5.0-darwin-arm64.zip
+curl -LO https://github.com/taha-mesbahi/silex/releases/download/v0.5.0/silex-0.5.0-darwin-arm64.zip.sha256
+shasum -a 256 -c silex-0.5.0-darwin-arm64.zip.sha256
+unzip silex-0.5.0-darwin-arm64.zip
+cd silex-0.5.0-darwin-arm64
+./install.sh
+```
+
+Continue with `export PATH`, `silex pull` and `silex serve` above. The build is not notarized by Apple. If you download it with a browser instead, macOS blocks it until you allow it in System Settings → Privacy & Security.
+
+From a source folder, you can also double-click `Install.command`. It installs Silex and starts the chat. On Linux, the CPU path needs the OpenSSL headers and `pkg-config`.
 
 ## First token in v0.5
 
