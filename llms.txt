@@ -1,0 +1,29 @@
+# Silex
+
+> Silex is an open source (MIT) local LLM inference engine for Apple Silicon, written in Rust and Metal by Taha Mesbahi. One executable downloads a model, runs it on the GPU, shows a chat with live performance figures and serves OpenAI-style and Anthropic-style text APIs on localhost.
+
+Key facts for version 0.5.0:
+
+- Runs 4-bit Qwen3 (4B, 8B, 14B, 32B and the 30B-A3B mixture of experts), Qwen2.5 0.5B and SmolLM2 from SafeTensors files.
+- Uses the matrix units of M5 GPUs for prompts. On an M5 Pro, the first token arrives 1.9 to 2.8 times sooner than with Silex 0.4. MLX-LM is still faster on prompts of 128 tokens and more.
+- Can run a model larger than the memory budget by streaming layers or caching a subset of experts. This is slower.
+- Alpha software. One request at a time. No GGUF, images, tools or batching. The API has no authentication and listens on 127.0.0.1 only.
+
+## Links
+
+- [Website](https://taha-mesbahi.github.io/silex/), also in [French](https://taha-mesbahi.github.io/silex/fr/)
+- [Source code](https://github.com/taha-mesbahi/silex)
+- [Author, Taha Mesbahi](https://www.linkedin.com/in/tahamesbahi/)
+
+## Documentation
+
+- [README](https://github.com/taha-mesbahi/silex/blob/main/README.md): overview, quick start and results
+- [Architecture](https://github.com/taha-mesbahi/silex/blob/main/docs/architecture.md): loading, memory planning, kernels, attention, caching
+- [API](https://github.com/taha-mesbahi/silex/blob/main/docs/api.md): routes, options, streaming formats and errors
+- [Security](https://github.com/taha-mesbahi/silex/blob/main/SECURITY.md): threat model and vulnerability reports
+
+## Measurements
+
+- [Silex 0.5](https://github.com/taha-mesbahi/silex/blob/main/benchmarks/v0.5/README.md): time to first token against 0.4 and MLX-LM
+- [Silex 0.4](https://github.com/taha-mesbahi/silex/blob/main/benchmarks/v0.4/README.md): memory budgets on real models from 4B to 32B
+- [All reports](https://github.com/taha-mesbahi/silex/blob/main/benchmarks/README.md)

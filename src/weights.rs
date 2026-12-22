@@ -17,6 +17,8 @@ pub enum Precision {
 #[derive(Clone)]
 pub struct Tensor {
     file: Arc<Mmap>,
+    #[cfg(target_os = "macos")]
+    shard: Arc<File>,
     offset: usize,
     pub shape: Vec<usize>,
     pub dtype: Dtype,
@@ -48,7 +50,7 @@ impl Tensor {
 }
 pub struct Archive(pub HashMap<String, Tensor>);
 impl Archive {
-    pub fn open(dir: &Path, hash: &mut blake3::Hasher) -> Result<Self> {
+    pub fn open(dir: &Path, mut hash: Option<&mut blake3::Hasher>) -> Result<Self> {
         let mut files = std::fs::read_dir(dir)?
             .map(|e| Ok(e?.path()))
             .collect::<Result<Vec<_>>>()?;
@@ -58,12 +60,20 @@ impl Archive {
         let mut all = HashMap::new();
         for path in files {
             // The caller must keep checkpoint files immutable while mapped.
-            let file = Arc::new(unsafe { Mmap::map(&File::open(&path)?)? });
-            hash.update(&file);
+            let mut shard = File::open(&path)?;
+            let file = Arc::new(unsafe { Mmap::map(&shard)? });
+            if let Some(h) = &mut hash {
+                // Keep fingerprinting bounded even for a 5 GB shard.
+                h.update_reader(&mut shard)?;
+            }
+            #[cfg(target_os = "macos")]
+            let shard = Arc::new(shard);
             let (len, meta) = SafeTensors::read_metadata(&file)?;
             for (name, info) in meta.tensors() {
                 let t = Tensor {
                     file: file.clone(),
+                    #[cfg(target_os = "macos")]
+                    shard: shard.clone(),
                     offset: 8 + len + info.data_offsets.0,
                     shape: info.shape.clone(),
                     dtype: info.dtype,
@@ -91,16 +101,52 @@ impl Archive {
         ensure!(values.iter().all(|v| v.is_finite()), "non-finite {key}");
         Ok(values)
     }
+    pub fn expert(
+        &self,
+        name: &str,
+        rows: usize,
+        cols: usize,
+        index: usize,
+        count: usize,
+    ) -> Result<Source> {
+        self.projection(name, rows, cols, Some((index, count)))
+    }
     pub fn source(&self, name: &str, rows: usize, cols: usize) -> Result<Source> {
+        self.projection(name, rows, cols, None)
+    }
+    fn projection(
+        &self,
+        name: &str,
+        rows: usize,
+        cols: usize,
+        expert: Option<(usize, usize)>,
+    ) -> Result<Source> {
+        let tensor = |suffix: &str| -> Result<Tensor> {
+            let mut t = self.get(&format!("{name}.{suffix}"))?;
+            if let Some((index, count)) = expert {
+                ensure!(
+                    t.shape.len() == 3 && t.shape[0] == count && index < count,
+                    "invalid expert axis in {name}"
+                );
+                t.shape.remove(0);
+                ensure!(
+                    t.dtype.bitsize().is_multiple_of(8),
+                    "unaligned expert element"
+                );
+                let bytes = t.shape.iter().product::<usize>() * (t.dtype.bitsize() / 8);
+                t.offset += index * bytes;
+            }
+            Ok(t)
+        };
         ensure!(
             cols.is_multiple_of(GROUP),
             "{name}: width must be a multiple of 64"
         );
-        let w = self.get(&format!("{name}.weight"))?;
+        let w = tensor("weight")?;
         let mut affine = None;
         if w.dtype == Dtype::U32 {
-            let scales = self.get(&format!("{name}.scales"))?;
-            let biases = self.get(&format!("{name}.biases"))?;
+            let scales = tensor("scales")?;
+            let biases = tensor("biases")?;
             scales.check(&[rows, cols / GROUP])?;
             biases.check(&[rows, cols / GROUP])?;
             let bits = match w.shape.as_slice() {
@@ -179,6 +225,67 @@ impl Source {
         }
         noise / signal.max(1e-20)
     }
+    pub fn layout(&self, bits: usize) -> Matrix {
+        Matrix {
+            rows: self.rows,
+            cols: self.cols,
+            bits: self.native().unwrap_or(bits),
+            words: vec![],
+        }
+    }
+    #[cfg(target_os = "macos")]
+    pub fn prefetch(&self) {
+        use std::os::fd::AsRawFd;
+        if let Some((_, _, bits)) = &self.affine
+            && let Ok(count) = i32::try_from(self.rows * self.cols * bits / 8)
+        {
+            let hint = libc::radvisory {
+                ra_offset: self.w.offset as i64,
+                ra_count: count,
+            };
+            // Darwin reads ahead asynchronously into its file cache. The
+            // descriptor is live and fcntl copies the advisory during the call.
+            // Failure only loses a hint. read_exact_at checks the actual I/O.
+            unsafe {
+                libc::fcntl(self.w.shard.as_raw_fd(), libc::F_RDADVISE, &hint);
+            }
+        }
+    }
+    // Metal consumes contiguous codes followed by all scale/offset pairs.
+    // Copy directly from the shard, without the intermediate CPU row layout.
+    #[cfg(target_os = "macos")]
+    pub fn write_split(&self, bits: usize, out: &mut [u32]) -> Result<()> {
+        let groups = self.rows * self.cols / GROUP;
+        let (codes, params) = out.split_at_mut(groups * 2 * bits);
+        assert_eq!(groups, params.len());
+        if let Some((s, b, native)) = &self.affine {
+            assert_eq!(bits, *native);
+            // Positional reads go straight into shared Metal storage. The
+            // large code tensor never becomes a second process mapping.
+            use std::os::unix::fs::FileExt;
+            self.w
+                .shard
+                .read_exact_at(bytemuck::cast_slice_mut(codes), self.w.offset as u64)?;
+            params
+                .par_iter_mut()
+                .with_min_len(16384)
+                .enumerate()
+                .for_each(|(i, param)| *param = pack_pair(s.read(i), b.read(i)));
+        } else {
+            params
+                .par_iter_mut()
+                .zip(codes.par_chunks_exact_mut(2 * bits))
+                .with_min_len(512)
+                .enumerate()
+                .for_each(|(i, (param, packed))| {
+                    let mut group = [0; 17];
+                    encode(&self.group(i), bits, &mut group);
+                    *param = group[0];
+                    packed.copy_from_slice(&group[1..=2 * bits]);
+                });
+        }
+        Ok(())
+    }
     pub fn pack(&self, bits: usize) -> Matrix {
         let bits = self.native().unwrap_or(bits);
         let stride = 2 * bits + 1;
@@ -206,6 +313,9 @@ impl Source {
     }
 }
 impl Matrix {
+    pub fn bytes(&self) -> usize {
+        self.rows * self.cols / GROUP * (2 * self.bits + 1) * 4
+    }
     pub fn row(&self, i: usize) -> &[u32] {
         let stride = self.cols / GROUP * (2 * self.bits + 1);
         &self.words[i * stride..][..stride]

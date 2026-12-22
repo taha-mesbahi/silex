@@ -1,0 +1,102 @@
+{
+  "smol": {
+    "repo": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "rev": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+    "files": {
+      "config.json": "8eb740e8bbe4cff95ea7b4588d17a2432deb16e8075bc5828ff7ba9be94d982a",
+      "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+      "model.safetensors": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c"
+    },
+    "shard_bytes": 269060552,
+    "kv_stride": 12240,
+    "max_context": 8192
+  },
+  "qwen": {
+    "repo": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+    "rev": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+    "files": {
+      "config.json": "b045e57ea90b8f1b35f89f954b176a5c1faa02bd0af2c89bcec191239d66cef4",
+      "tokenizer.json": "a8506e7111b80c6d8635951a02eab0f4e1a8e4e5772da83846579e97b16f61bf",
+      "model.safetensors": "ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153"
+    },
+    "shard_bytes": 278064920,
+    "kv_stride": 6528,
+    "max_context": 32768
+  },
+  "qwen3": {
+    "repo": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "rev": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "files": {
+      "config.json": "574349e5a343236546fda55e4744a76e181f534182d7dc60ff1bad7e7a502849",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "model.safetensors": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f"
+    },
+    "shard_bytes": 2263022417,
+    "kv_stride": 76032,
+    "max_context": 262144
+  },
+  "qwen3-8b": {
+    "repo": "mlx-community/Qwen3-8B-4bit",
+    "rev": "545dc4251c05440727734bcd94334791f6ab0192",
+    "files": {
+      "config.json": "e5485285fd7e289e76e9cffa112f6dc2e3426519082f7db9b69041589f81a218",
+      "model.safetensors": "f2d29621aab300336ad645567ff38c42aac755513006ef4e8a579cf7ef5256d8",
+      "model.safetensors.index.json": "3fb25463b4078b1fc27159daa605190029c2e965f533bf0b1b594f96cbfceb8a",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_config.json": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
+    },
+    "shard_bytes": 4607835174,
+    "kv_stride": 76032,
+    "max_context": 40960
+  },
+  "qwen3-14b": {
+    "repo": "mlx-community/Qwen3-14B-4bit",
+    "rev": "a4d9b2df59d2c150bef02fcbe0d91046b7ca33a4",
+    "files": {
+      "config.json": "a54ec18ffe24f3c909e9556471dc156ed9b3b61b872008831c7cba9d4768b4a5",
+      "model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
+      "model-00002-of-00002.safetensors": "2814562d654fe2d541fd4682804a0ccaa400e79701872c8e9f5998cf9481fdf8",
+      "model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_config.json": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
+    },
+    "shard_bytes": 8307898514,
+    "kv_stride": 84480,
+    "max_context": 40960
+  },
+  "qwen3-32b": {
+    "repo": "mlx-community/Qwen3-32B-4bit",
+    "rev": "bcaaf7f538adf166c1080a2befdb4f6019f66639",
+    "files": {
+      "config.json": "61164e05c52435ed08ee11d4ead8833577f7d329d05797fde522f457b80c25dd",
+      "model-00001-of-00004.safetensors": "c37d8ac8663e5bcfb7334889dcba56e3c6b3d7a9b8643a62c5f8b6105765aee1",
+      "model-00002-of-00004.safetensors": "2f8fbccad32a2a2f3072ffb8d6adea2790cc0bd84927cc0c44fbaf1d97912867",
+      "model-00003-of-00004.safetensors": "4412f7fa42e1419455698d3fe2b3c9557badd36a8a5c3a8d3d2439fc2fa6f0de",
+      "model-00004-of-00004.safetensors": "5cdadd1a77ec47b3ea7799255efb7d15431765874963f55a33f71f43386eb619",
+      "model.safetensors.index.json": "dbe52fe0c696b83058e0ba1458d202105135ae33c602464bde2b406323498fd3",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_config.json": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
+    },
+    "shard_bytes": 18429850874,
+    "kv_stride": 135168,
+    "max_context": 40960
+  },
+  "qwen3-30b-a3b": {
+    "repo": "mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit",
+    "rev": "e9675aa3ca5f900ccef55267914466d55ab325fa",
+    "files": {
+      "chat_template.jinja": "40c21f34cf67d8c760ef72f8ad3ae5afad514299d4b06e91dd9a8d705af7b541",
+      "config.json": "e1caf81b25b71686af871f1147290a81cbcb81283b638f98957293990e031417",
+      "model-00001-of-00004.safetensors": "70919a0f0b7d86c3100e30dfc2c72eb29909b841f9414b9c5ae3e8673ec9ff8c",
+      "model-00002-of-00004.safetensors": "1a0387973b19b0bac1201358d1f56989deaf595da34f307ec29777fa6f8469b8",
+      "model-00003-of-00004.safetensors": "d1a627729b2791dba7db5cda5dd0d24ea4c44c5131981c258598d5d0c80e0df3",
+      "model-00004-of-00004.safetensors": "b02f0e9f626bd2f5bb41e057216c9d6f594ddeac91cc3f2161cc935d050a12c6",
+      "model.safetensors.index.json": "c100efb419233c6be585014ebd9f5a8c2a4fe9de63be6271172f0f70f1c315ea",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_config.json": "355f2b4e5bad7b01f11ef6cb68ebc176f61b95c3276092ea225b1bea0e01e95c"
+    },
+    "shard_bytes": 17181071994,
+    "kv_stride": 50688,
+    "max_context": 262144
+  }
+}

@@ -1,6 +1,10 @@
 # Silex measurements
 
-**[Silex 0.3 · classic generation on the M5 Pro](v0.3/README.md)** compares the current build, Silex 0.2 and MLX-LM on five workloads. It includes first-token and total latency, decode speed, token IDs and a small next-token loss comparison.
+**[Silex 0.5 · time to first token](v0.5/README.md)** compares prompt processing with 0.4 and MLX-LM on synthetic checkpoints that anyone can rebuild without a download.
+
+**[Silex 0.4 · memory and latency on the M5 Pro](v0.4/README.md)** covers five Qwen3 models from 4B to 32B, including 30B-A3B. Compare memory budgets, prompt processing, sustained generation and output fidelity.
+
+[The 0.3 report](v0.3/README.md) compares Silex 0.3, Silex 0.2 and MLX-LM on five workloads. It includes first-token and total latency, decode speed, token IDs and a small next-token loss comparison.
 
 [The 0.2 report](v0.2/README.md) compares Silex 0.1, Silex 0.2 and MLX-LM in an earlier session. Compare engines within the same session because power and thermal conditions can affect the results.
 

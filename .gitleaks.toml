@@ -1,0 +1,10 @@
+title = "Silex"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public SHA-256 digests of the pinned model files"
+condition = "AND"
+paths = ['''^src/presets\.json$''']
+regexes = ['''^[0-9a-f]{64}$''']

@@ -96,11 +96,15 @@ impl Config {
             ensure!(
                 (1..=512).contains(&self.num_experts)
                     && (1..=self.num_experts).contains(&self.num_experts_per_tok)
-                    && (64..=65536).contains(&self.moe_intermediate_size),
+                    && (64..=65536).contains(&self.moe_intermediate_size)
+                    && self.moe_intermediate_size.is_multiple_of(64),
                 "invalid MoE config"
             );
         } else {
-            ensure!(self.num_experts == 0 && self.ff > 0, "invalid FFN config");
+            ensure!(
+                self.num_experts == 0 && self.ff > 0 && self.ff.is_multiple_of(64),
+                "invalid FFN config"
+            );
         }
         Ok(())
     }
@@ -123,6 +127,7 @@ pub struct Model {
     pub c: Config,
     pub layers: Vec<Layer>,
     pub matrices: Vec<Matrix>,
+    pub sources: Vec<Option<Source>>,
     pub vectors: Vec<Vec<f32>>,
     pub embed: Id,
     pub output: Id,
@@ -134,6 +139,7 @@ struct Builder {
     archive: Archive,
     precision: Precision,
     matrices: Vec<Matrix>,
+    sources: Vec<Option<Source>>,
     vectors: Vec<Vec<f32>>,
     report: Vec<serde_json::Value>,
 }
@@ -158,27 +164,52 @@ impl Builder {
                 }
             }
         };
-        let m = source.pack(bits);
-        self.report.push(serde_json::json!({"tensor":name,"bits":m.bits,"bytes":m.words.len()*4,
+        let m = source.layout(bits);
+        self.report.push(serde_json::json!({"tensor":name,"bits":m.bits,"bytes":m.bytes(),
             "q4_relative_mse":error,"policy":if source.native().is_some(){"packed"}else if self.precision!=Precision::Mixed{"fixed"}else if protect{"protected"}else{"error"}}));
         let id = self.matrices.len();
+        self.sources.push(Some(source));
         self.matrices.push(m);
         Ok(id)
     }
     fn experts(&self, p: &str, c: &Config) -> Result<Mlp> {
         let w = c.width;
         let f = c.moe_intermediate_size;
-        let router = self
+        let gate = self
             .archive
-            .floats(&format!("{p}.mlp.gate.weight"), &[c.num_experts, w])?;
+            .source(&format!("{p}.mlp.gate"), c.num_experts, w)?;
+        let router = if let Some(bits) = gate.native() {
+            let packed = gate.pack(bits);
+            (0..c.num_experts).flat_map(|i| packed.unpack(i)).collect()
+        } else {
+            self.archive
+                .floats(&format!("{p}.mlp.gate.weight"), &[c.num_experts, w])?
+        };
+        ensure!(router.iter().all(|v| v.is_finite()), "invalid MoE router");
+        let stacked = self
+            .archive
+            .0
+            .contains_key(&format!("{p}.mlp.switch_mlp.gate_proj.weight"));
         let sources = (0..c.num_experts)
             .map(|expert| -> Result<[Source; 3]> {
-                let key = format!("{p}.mlp.experts.{expert}");
-                Ok([
-                    self.archive.source(&format!("{key}.gate_proj"), f, w)?,
-                    self.archive.source(&format!("{key}.up_proj"), f, w)?,
-                    self.archive.source(&format!("{key}.down_proj"), w, f)?,
-                ])
+                let read = |part: &str, rows, cols| {
+                    if stacked {
+                        self.archive.expert(
+                            &format!("{p}.mlp.switch_mlp.{part}_proj"),
+                            rows,
+                            cols,
+                            expert,
+                            c.num_experts,
+                        )
+                    } else {
+                        self.archive.source(
+                            &format!("{p}.mlp.experts.{expert}.{part}_proj"),
+                            rows,
+                            cols,
+                        )
+                    }
+                };
+                Ok([read("gate", f, w)?, read("up", f, w)?, read("down", w, f)?])
             })
             .collect::<Result<Vec<_>>>()?;
         Ok(Mlp::Sparse(Arc::new(Experts::new(
@@ -190,7 +221,26 @@ impl Builder {
     }
 }
 impl Model {
-    pub fn load(dir: &Path, precision: Precision) -> Result<Self> {
+    pub fn metal_experts_supported(&self) -> bool {
+        self.c.num_experts <= 256
+            && self.c.num_experts_per_tok <= 16
+            && self.layers.iter().all(|l| match &l.mlp {
+                Mlp::Dense(_) => true,
+                Mlp::Sparse(bank) => bank
+                    .sources
+                    .iter()
+                    .flatten()
+                    .all(|src| src.native().unwrap_or(bank.bits) == 4),
+            })
+    }
+    pub fn pack_cpu(&mut self) {
+        for (mat, slot) in self.matrices.iter_mut().zip(&mut self.sources) {
+            if let Some(src) = slot.take() {
+                *mat = src.pack(mat.bits);
+            }
+        }
+    }
+    pub fn prepare(dir: &Path, precision: Precision, fingerprint: bool) -> Result<Self> {
         let config = std::fs::read(dir.join("config.json")).context("read model config.json")?;
         let c: Config = serde_json::from_slice(&config)?;
         c.check()?;
@@ -199,7 +249,8 @@ impl Model {
         hash.update(format!("{precision:?}").as_bytes());
         hash.update(&config);
         let mut b = Builder {
-            archive: Archive::open(dir, &mut hash)?,
+            archive: Archive::open(dir, fingerprint.then_some(&mut hash))?,
+            sources: vec![],
             precision,
             matrices: vec![],
             vectors: vec![],
@@ -268,6 +319,7 @@ impl Model {
             c,
             layers,
             matrices: b.matrices,
+            sources: b.sources,
             vectors: b.vectors,
             embed,
             output,

@@ -1,7 +1,7 @@
 //! Optional checkpoint test. Score the same next token at each step so a
 //! greedy tie cannot change the continuation seen by either backend.
 use super::*;
-use crate::{hub, weights::Precision};
+use crate::{engine::Ask, hub, weights::Precision};
 use serde_json::json;
 use tokenizers::Tokenizer;
 
@@ -26,17 +26,11 @@ const TEXTS: &[(&str, &str)] = &[
 
 fn load(strict: bool) -> Result<(Apple, Model)> {
     let path = hub::resolve("qwen3")?;
-    let mut m = Model::load(&path, Precision::Mixed)?;
+    let mut m = Model::prepare(&path, Precision::Mixed, true)?;
     let bytes = 512 * m.c.kv_stride();
     let backend = Apple::new(&mut m, bytes, strict)?;
     ensure!(backend.affine != strict, "unexpected kernel selection");
     Ok((backend, m))
-}
-
-fn scores(backend: &Apple, vocab: usize) -> &[f32] {
-    // All calls follow synchronous forward. The borrow prevents a new
-    // mutable submission until this view of the logits is released.
-    unsafe { std::slice::from_raw_parts(backend.logits.contents().cast::<f32>(), vocab) }
 }
 
 fn score(backend: &mut Apple, m: &Model, ids: &[u32]) -> Result<(Vec<u32>, f64)> {
@@ -45,7 +39,7 @@ fn score(backend: &mut Apple, m: &Model, ids: &[u32]) -> Result<(Vec<u32>, f64)>
     for (pos, pair) in ids.windows(2).enumerate() {
         let winner = backend.forward(m, &pair[..1], pos, Output::All)?[0];
         predictions.push(winner);
-        let z = scores(backend, m.c.vocab);
+        let z = backend.logits(m.c.vocab);
         let max = z[winner as usize] as f64;
         let sum: f64 = z.iter().map(|&v| (v as f64 - max).exp()).sum();
         loss += sum.ln() + max - z[pair[1] as usize] as f64;
@@ -129,7 +123,7 @@ fn inspect_workshop_split() -> Result<()> {
             winner = backend.forward(&m, &[id], prompt.len() + i, Output::All)?[0];
         }
         ensure!(winner == ids[n], "unexpected winner at {n}");
-        let z = scores(&backend, m.c.vocab);
+        let z = backend.logits(m.c.vocab);
         let max = z[winner as usize] as f64;
         let mut values: Vec<_> = z.iter().map(|&v| (v as f64 - max).exp()).collect();
         let sum: f64 = values.iter().sum();
@@ -162,5 +156,61 @@ fn inspect_workshop_split() -> Result<()> {
         "common_prefix_tokens":n, "total_variation":tv,
         "strict_top3":top(&strict),"metal_top3":top(&fast)})
     );
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Apple Silicon and the local qwen3 preset"]
+fn verify_prompt_pages_and_cancellation() -> Result<()> {
+    use clap::Parser;
+    let mut engine = crate::Cli::try_parse_from([
+        "silex",
+        "run",
+        "unused",
+        "--model",
+        "qwen3",
+        "--backend",
+        "metal",
+        "--context",
+        "512",
+        "--disk-mib",
+        "0",
+        "--ram-mib",
+        "32",
+        "--speculate",
+        "0",
+    ])?
+    .engine()?;
+    let ids = engine.encode(&TEXTS[2].1.repeat(2))?;
+    let session = &mut engine.session;
+    ensure!(ids.len() >= 135 && session.backend.prompt_batch() == 64);
+    let stride = session.m.c.kv_stride();
+    let mut prefill = |size| -> Result<_> {
+        session.backend.kv().fill(0);
+        for (i, chunk) in ids[..128].chunks(size).enumerate() {
+            session
+                .backend
+                .forward(&session.m, chunk, i * size, Output::CacheOnly)?;
+        }
+        let first = session
+            .backend
+            .forward(&session.m, &ids[128..135], 128, Output::Last)?;
+        Ok((first, session.backend.kv()[..135 * stride].to_vec()))
+    };
+    let a = prefill(32)?;
+    let b = prefill(64)?;
+    ensure!(a == b, "prefill changed a KV byte or first prediction");
+    let prompt = &ids[..135];
+    let run = engine.run(prompt, Ask::greedy(8, true), |_, _| true)?;
+    ensure!(run.ids.first() == a.0.first());
+    let cancelled = engine.run(prompt, Ask::greedy(8, true), |_, s| s.completion_tokens < 2);
+    ensure!(cancelled.is_err() && engine.last_prompt.is_none());
+    let retry = engine.run(prompt, Ask::greedy(8, true), |_, _| true)?;
+    ensure!(!retry.stats.first_token_reused && run.ids == retry.ids);
+    let repeat = engine.run(prompt, Ask::greedy(8, true), |_, _| true)?;
+    ensure!(repeat.stats.first_token_reused && run.ids == repeat.ids);
+    engine.run(&ids[5..50], Ask::greedy(2, true), |_, _| true)?;
+    let after = engine.run(prompt, Ask::greedy(8, true), |_, _| true)?;
+    ensure!(!after.stats.first_token_reused && run.ids == after.ids);
     Ok(())
 }

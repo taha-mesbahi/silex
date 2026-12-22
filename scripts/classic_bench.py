@@ -54,6 +54,14 @@ def workload(case):
         return chat(
             json.loads((ROOT / "benchmarks/m5-pro-edit.json").read_text())["prompt"]
         ), 160
+    if case == "prefill":
+        rows = "\n".join(
+            f"Record {i} | route {(i * 13 + 7) % 31} | depot {(i * 7 + 4) % 23}"
+            for i in range(1, 33)
+        )
+        return chat(
+            f"{rows}\nWhich depot is listed for record 23? Reply with the number only."
+        ), 1
     if case == "workshop":
         return chat(
             "Tu animes un atelier de réparation de vélos de quartier. Rédige en "
@@ -129,7 +137,9 @@ def main():
     )
     parser.add_argument("--model", default="qwen3", choices=["qwen", "qwen3"])
     parser.add_argument(
-        "--case", default="rainbow", choices=["rainbow", "edit", "french", "workshop"]
+        "--case",
+        default="rainbow",
+        choices=["rainbow", "edit", "french", "workshop", "prefill"],
     )
     parser.add_argument(
         "--runs", type=int, default=3, help="measured samples per block"

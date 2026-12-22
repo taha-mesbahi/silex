@@ -1,76 +1,119 @@
 <p align="center"><img src="docs/mark.svg" width="56" alt=""></p>
 <h1 align="center">Silex</h1>
-<p align="center"><strong>Un moteur d’inférence local en Rust qui montre le coût de chaque réponse.</strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/architecture.md">Architecture</a> · <a href="benchmarks/v0.3/README.md">Mesures</a> · <a href="docs/api.md">API</a></p>
+<p align="center"><strong>Un moteur d’IA locale pour Mac Apple Silicon, écrit en Rust et Metal.</strong></p>
+<p align="center"><a href="https://taha-mesbahi.github.io/silex/fr/">Site</a> · <a href="README.md">English</a> · <a href="#démarrage">Démarrage</a> · <a href="docs/architecture.md">Architecture</a> · <a href="benchmarks/README.md">Mesures</a> · <a href="docs/api.md">API</a> · <a href="SECURITY.md">Sécurité</a></p>
 
-Silex charge les poids du modèle, compile ses propres noyaux Metal et génère le texte sur la machine. Le chat affiche le débit, le temps avant le premier token, les propositions acceptées et le nombre de tokens relus en RAM ou sur disque.
+Silex fait tourner des modèles de langage sur ton Mac et montre le coût de chaque réponse : attente du premier token, tokens par seconde, mémoire et cache. Un seul exécutable contient le moteur, le chat et deux API. Il n’y a ni télémétrie ni compte à créer.
 
-**Nouveauté de la v0.3** · Sur notre M5 Pro, les nouveaux noyaux Q4 dépassent MLX-LM en débit médian sur quatre tâches avec Qwen3 4B. MLX-LM affiche le premier token plus tôt. [Voir les résultats et les limites](#génération-classique-en-v03).
+- **Écrit de zéro.** Silex génère ses propres noyaux Metal pour chaque modèle. Il ne repose ni sur MLX ni sur llama.cpp.
+- **De grands modèles sur un portable.** `silex fit` indique ce que ton Mac peut lancer. Un modèle 30B à experts a tourné dans 6,2 Gio au lieu de 16,3, à une vitesse plus faible.
+- **Les unités matricielles du M5.** Le premier token arrive environ deux fois plus vite qu’avec Silex 0.4.
+- **Des chiffres honnêtes.** Chaque valeur renvoie aux données brutes, y compris quand MLX-LM gagne.
 
-![Une réponse de Qwen3 4B sur Mac avec les performances du moteur Silex v0.1](docs/chat-fr.png)
+![Une conversation avec Qwen3 4B dans Silex, avec la vitesse, le contexte et le cache à droite](docs/chat-fr.png)
 
-## Lancer le chat
+*Session réelle avec Qwen3 4B sur un M5 Pro, enregistrée avec la version 0.1.*
 
-Sur Mac, ouvre `Install.command` depuis le dossier du projet ou l’archive compilée. La version source demande [Rust stable](https://rustup.rs/) et les outils en ligne de commande de Xcode. L’archive compilée fonctionne sans Rust. Elle ne bénéficie pas de la notarisation Apple.
+## Démarrage
 
-L’installation place le binaire dans `~/.local/bin` et crée le lanceur `~/Applications/Silex.command`. Le lanceur macOS active la génération classique. Le premier démarrage utilise Qwen2.5 0,5B, environ 285 Mo, sauf si Qwen3 est déjà téléchargé.
-
-Pour discuter en français, je recommande **Qwen3 4B**. Le modèle de démonstration a tendance à se répéter. Depuis le dossier source, les commandes suivantes installent Silex et téléchargent environ 2,3 Go.
+Il faut un Mac Apple Silicon, [Rust stable](https://rustup.rs/) et les outils en ligne de commande de Xcode. Le premier modèle pèse 285 Mo.
 
 ```sh
+git clone https://github.com/taha-mesbahi/silex
+cd silex
 ./install.sh
 export PATH="$HOME/.local/bin:$PATH"
+silex pull qwen
+silex serve --speculate 0 --open
+```
+
+Le chat s’ouvre sur [127.0.0.1:8787](http://127.0.0.1:8787). Ctrl+C l’arrête.
+
+Ce petit modèle sert à essayer, mais il se répète. Pour discuter en français, prends Qwen3 4B (2,3 Go) :
+
+```sh
 silex pull qwen3
 silex serve --model qwen3 --speculate 0 --open
 ```
 
-Le chat s’ouvre sur [127.0.0.1:8787](http://127.0.0.1:8787). Laisse le terminal ouvert pendant la conversation. Ctrl+C arrête le serveur.
+Tu peux aussi double-cliquer sur `Install.command`, qui installe Silex pour ton compte et lance le chat. L’application n’est pas notarisée par Apple.
 
-## Génération classique en v0.3
+## Le premier token en v0.5
 
-Sur un M5 Pro de 48 Go, la v0.3 réduit de **15 à 18 %** l’attente du premier token par rapport à la v0.2. Le débit médian après ce premier token dépasse celui de MLX-LM de **1,3 à 12,8 %** selon le test. Les trois moteurs utilisent les mêmes poids de Qwen3 4B Instruct 2507, une seule requête, sans spéculation ni réutilisation du préfixe.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/first-token-fr.png">
+  <img src="docs/first-token-fr.gif" alt="Attente du premier token sur un prompt de 2 000 tokens : 4,15 s pour Silex 0.4, 2,09 s pour Silex 0.5, 0,74 s pour MLX-LM">
+</picture>
 
-| Qwen3 4B · débit médian en tokens/s | Silex 0.2 | Silex 0.3 | MLX-LM | Premier token 0.3 / MLX-LM |
+| Attente médiane du premier token | Prompt | Silex 0.4 | Silex 0.5 | MLX-LM |
 |---|---:|---:|---:|---:|
-| Arc-en-ciel · 96 tokens | 49,7 | **58,7** | 53,2 | 275 / 107 ms |
-| Renommage Python · 87 tokens | 58,7 | **63,0** | 55,8 | 499 / 208 ms |
-| Explication en français · 128 tokens | 51,5 | **59,6** | 54,7 | 320 / 156 ms |
-| Fiche d’atelier · 256 tokens | 49,5 | **54,5** | 53,8 | 500 / 179 ms |
+| Dimensions de Qwen3 4B | 32 tokens | 93 ms | **42 ms** | 39 ms |
+| | 128 tokens | 240 ms | **112 ms** | 66 ms |
+| | 512 tokens | 893 ms | **470 ms** | 194 ms |
+| | 2 000 tokens | 4 148 ms | **2 089 ms** | 743 ms |
+| Dimensions de Qwen3 8B | 32 tokens | 183 ms | **66 ms** | 69 ms |
+| | 512 tokens | 1 635 ms | **842 ms** | 341 ms |
 
-Nous avons effectué six ou huit passages par moteur en inversant l’ordre à mi-parcours. MLX-LM termine plus tôt le code et la fiche d’atelier. Sur les deux autres demandes, les temps totaux diffèrent de moins de 1,3 %. Les faibles écarts et les variations entre passages invitent à refaire les essais sur ton Mac. [Protocole, mesures brutes et commandes](benchmarks/v0.3/README.md).
+Ces essais utilisent des poids aléatoires aux dimensions des vrais modèles, sur un M5 Pro de 48 Go. **MLX-LM reste plus rapide sur les longs prompts**, car il arrondit ses calculs à 16 bits. Silex coupe chaque valeur en deux moitiés de 16 bits : il faut un deuxième passage, mais la précision est conservée. La version 0.5 n’a pas encore été mesurée sur de vrais modèles. [Méthode, précision et limites](benchmarks/v0.5/README.md).
 
-**Fidélité des réponses.** Sur les 14 cas de référence, les 696 tokens générés sont identiques à ceux de la v0.2. Sur la nouvelle fiche d’atelier, la réponse change après 134 tokens identiques. Le noyau rapide modifie les arrondis en FP32. Avec `--backend metal-strict`, le moteur conserve l’ordre de calcul précédent et retrouve les 952 tokens des 15 cas. [Vérifications de qualité et limites](benchmarks/v0.3/README.md#quality-checks).
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/split-fr.png">
+  <img src="docs/split-fr.gif" alt="Une activation est coupée en deux moitiés de 16 bits, multipliée par des poids 4 bits, puis additionnée en 32 bits. L’erreur relative est de 0,00000019, contre 0,00028 avec une seule moitié.">
+</picture>
 
-## Ce qui change dans le moteur
-
-- Pendant la lecture du prompt, le GPU décompresse les blocs Q4 de 8 × 8 directement dans ses registres. Le dernier bloc est traité par groupes de quatre positions.
-- Le noyau Q4 partage les lectures et les sommes partielles entre plusieurs lignes sur les modèles larges. La fusion des projections Q/K/V et des deux branches de SwiGLU élimine 108 lancements de noyaux par token sur Qwen3 4B. Les sommes restent en FP32.
-- En génération classique, `--speculate 0` active la boucle de décodage sur GPU. Chaque token dépend du résultat réel du calcul précédent.
-- Le cache garde les clés et valeurs de l’attention en INT8, y compris la page partielle à la fin de la question. Pour un prompt de 46 tokens, le moteur peut en restaurer 45 et recalculer le dernier.
-- Pour une réponse qui recopie une partie du texte fourni, `--speculate 4` active la recherche de propositions dans le contexte. Ce réglage reste celui de la ligne de commande par défaut. Les [mesures de la v0.1](benchmarks/README.md#code-edit) détaillent ce cas et les gains du cache.
-
-## Expérimenter
+## Grands modèles et mémoire
 
 ```sh
-silex run "Pourquoi le ciel est-il bleu ?" --model qwen3 --speculate 0 --backend metal-strict
-silex pull smol
-silex inspect --model smol
-silex run "What is a compiler?" --model smol --precision mixed --json
-silex bench "Explain binary search in detail" --speculate 0
-silex bench "Explain binary search in detail" --speculate 0 --reuse
+silex fit
+silex pull qwen3-30b-a3b
+silex serve --model qwen3-30b-a3b --memory-mib 6400 --context 512 --speculate 0 --open
 ```
 
-Le modèle `smol` arrive en BF16. Silex estime l’erreur du Q4 sur un échantillon de chaque matrice et protège certaines projections en Q8. Les modèles MLX déjà compressés gardent leur précision. Cette règle expérimentale est indépendante des recettes Unsloth.
+`silex fit` ne télécharge rien. Il lit la mémoire libre et montre comment chaque modèle tournerait. Quand un modèle ne tient pas, Silex lit ses couches sur le disque au fur et à mesure, ou garde seulement les experts utilisés récemment.
 
-Les routes [`/v1/chat/completions` et `/v1/messages`](docs/api.md) prennent en charge le texte et le streaming SSE. La version actuelle sert une requête à la fois avec un décodage glouton. Les outils, le multimodal et le GGUF restent à développer.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/experts-fr.png">
+  <img src="docs/experts-fr.gif" alt="Silex garde 43 experts sur 128 par couche. La mémoire du processus passe de 16,28 à 6,19 Gio.">
+</picture>
 
-Les chemins Metal et CPU ont été exécutés sur Mac. Les projections Vulkan ont été testées avec MoltenVK. La prise en charge CUDA a été compilée côté Rust et attend une validation sur GPU NVIDIA. Le routage MoE sur CPU a été testé avec un modèle miniature synthétique.
+| Vrais modèles, v0.4 | Mémoire | Tokens/s | MLX-LM, tokens/s |
+|---|---:|---:|---:|
+| Qwen3 4B | 2,3 Gio | 73,6 | 75,7 |
+| Qwen3 8B | 4,5 Gio | 35,3 | 29,3 |
+| Qwen3 14B | 8,0 Gio | 18,1 | 15,8 |
+| Qwen3 32B | 17,4 Gio | 6,9 | 6,5 |
+| Qwen3 30B-A3B | 16,3 Gio | 113,1 | 59,3 |
+| Qwen3 30B-A3B, petit cache d’experts | 6,2 Gio | 27,4 | |
 
-Les pages KV persistent en clair dans `~/Library/Caches/silex/prefix-v1` sur macOS. Pour empêcher leur lecture et leur écriture, ajoute `--disk-mib 0`. Pour désactiver aussi la réutilisation en mémoire, ajoute `--ram-mib 0`. Le serveur local n’a pas d’authentification.
+Un prompt court, médianes de trois passages, dans un mode d’énergie plus lent que le tableau précédent. MLX-LM affiche le premier token plus tôt sur tous les modèles denses. [Tous les résultats et leurs limites](benchmarks/v0.4/README.md).
 
-[Architecture et limites](docs/architecture.md) · [Dépendances et modèles](NOTICE.md)
+## En ligne de commande
 
+```sh
+silex run "Pourquoi le ciel est-il bleu ?" --model qwen3 --speculate 0
+silex run "Trouve un nom de boulangerie" --model qwen3 --temperature 0.8 --top-p 0.9 --seed 7
+silex inspect --model smol
+silex bench "Explain binary search in detail" --runs 5 --speculate 0
+```
 
-## Licence
+Sans température, Silex choisit toujours le mot le plus probable. Les modèles 8B, 14B et 32B peuvent réfléchir avant de répondre avec `--think`. Les téléchargements reprennent après une coupure, et chaque fichier est vérifié par son empreinte SHA-256. [Liste des modèles](README.md#models).
 
-Le code de Silex est distribué sous [licence MIT](LICENSE). Les modèles, la police et les dépendances conservent leurs licences respectives.
+Le serveur accepte les requêtes texte aux formats OpenAI et Anthropic, avec streaming, température, graine et séquences d’arrêt. [Routes, options et erreurs](docs/api.md).
+
+## Limites
+
+Silex est une version alpha.
+
+- Une requête à la fois, en texte. Pas de GGUF, d’images, d’outils ni de traitement par lots.
+- Qwen3, Qwen2, Qwen3-MoE et une partie de la famille Llama, avec un gabarit ChatML.
+- Testé sur un seul M5 Pro. Les Mac M1 à M4 utilisent les noyaux précédents et n’ont pas été mesurés.
+- Vulkan est expérimental. CUDA compile mais n’a jamais tourné sur un GPU NVIDIA.
+- L’API n’a pas de mot de passe et n’écoute que sur ta machine. Le cache des prompts est stocké en clair dans un dossier privé. `--disk-mib 0` le désactive. [Notes de sécurité](SECURITY.md).
+
+[Architecture](docs/architecture.md) · [Protocole de mesure](benchmarks/README.md) · [Dépendances et modèles](NOTICE.md) · [Historique](CHANGELOG.md)
+
+## Auteur
+
+Fait par **[Taha MESBAHI](https://www.linkedin.com/in/tahamesbahi/)** ([LinkedIn](https://www.linkedin.com/in/tahamesbahi/), [GitHub](https://github.com/taha-mesbahi)).
+
+Code sous [licence MIT](LICENSE). Les modèles, la police et les bibliothèques gardent leurs propres licences.

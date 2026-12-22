@@ -6,7 +6,7 @@ use std::{
     collections::VecDeque,
     fs,
     io::{Read, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 pub const PAGE: usize = 32;
 
@@ -28,6 +28,16 @@ pub struct Pages {
     bytes: usize,
     seed: Hasher,
 }
+/// Pages derive from private prompts. Keep other accounts out.
+fn private_dir(path: &Path) -> Result<()> {
+    fs::create_dir_all(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
+}
 impl Pages {
     pub fn new(
         root: PathBuf,
@@ -41,7 +51,7 @@ impl Pages {
         seed.update(model.as_bytes()).update(backend.as_bytes());
         let bytes = stride * PAGE;
         if disk > 0 {
-            fs::create_dir_all(&root)?;
+            private_dir(&root)?;
         }
         let cache = Self {
             root,
@@ -239,6 +249,21 @@ mod tests {
         assert_eq!(cache()?.restore(&tokens[..46], &mut dst).disk, 45);
         tokens[43] = 2;
         assert_eq!(c.restore(&tokens[..46], &mut dst).total(), 32);
+        Ok(())
+    }
+    #[cfg(unix)]
+    #[test]
+    fn pages_are_private() -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir()?;
+        let root = dir.path().join("prefix");
+        let mut c = Pages::new(root.clone(), 0, 64, 1, blake3::hash(b"m"), "metal")?;
+        c.save(&[1; 65], &[0; 64], 0, 65)?;
+        let mode = |path: &Path| fs::metadata(path).map(|m| m.permissions().mode() & 0o777);
+        assert_eq!(mode(&root)?, 0o700);
+        for page in fs::read_dir(&root)? {
+            assert_eq!(mode(&page?.path())?, 0o600);
+        }
         Ok(())
     }
     #[test]

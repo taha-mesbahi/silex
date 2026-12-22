@@ -1,120 +1,160 @@
 <p align="center"><img src="docs/mark.svg" width="56" alt=""></p>
 <h1 align="center">Silex</h1>
-<p align="center"><strong>Local LLM inference in Rust, with a live view of every generation.</strong></p>
-<p align="center"><a href="README.fr.md">Français</a> · <a href="#quick-start">Quick start</a> · <a href="docs/architecture.md">Inside the engine</a> · <a href="benchmarks/v0.3/README.md">Measurements</a> · <a href="docs/api.md">API</a></p>
+<p align="center"><strong>A local LLM inference engine for Apple Silicon, written in Rust and Metal.</strong></p>
+<p align="center"><a href="https://taha-mesbahi.github.io/silex/">Website</a> · <a href="README.fr.md">Français</a> · <a href="#quick-start">Quick start</a> · <a href="docs/architecture.md">Inside the engine</a> · <a href="benchmarks/README.md">Measurements</a> · <a href="docs/api.md">API</a> · <a href="SECURITY.md">Security</a></p>
 
-Silex compiles Metal kernels for your model and streams the answer from a local Rust executable. Watch the time to first token, generation speed and cache hits in the built-in chat. The same binary also serves two streaming text APIs.
+Silex runs language models on your Mac and shows what each answer costs: time to first token, tokens per second, memory and cache hits. One executable contains the engine, the chat and two streaming APIs. It has no telemetry and needs no account.
 
-**New in v0.3** · Faster Q4 prompt processing and decoding on Apple Silicon. On our M5 Pro, Silex led MLX-LM in median decode speed on four Qwen3 4B tasks. MLX-LM returned the first token sooner. [See the results and trade-offs](#classic-generation-in-v03).
+- **Written from scratch.** Silex generates its own Metal kernels for each model. It does not wrap MLX or llama.cpp.
+- **Fits large models.** `silex fit` tells you what your Mac can run. A 30B mixture of experts ran in 6.2 GiB instead of 16.3, at a lower speed.
+- **Uses the M5 matrix units.** The first token arrives about twice as fast as with Silex 0.4.
+- **Honest numbers.** Every figure links to raw data, including the cases where MLX-LM wins.
 
-![Silex running Qwen3 4B on an Apple M5 Pro, with live speed, context and cached token counts](docs/chat.png)
+![A chat with Qwen3 4B in Silex, with speed, context and cached tokens on the right](docs/chat.png)
 
-*The screenshot shows a v0.1 session on this Mac. The second request reused 43 tokens from RAM. This is one interactive run. The benchmark below uses a different, fixed prompt.*
+*A real session with Qwen3 4B on an M5 Pro, recorded with version 0.1. The second request reused 43 tokens from RAM.*
 
 ## Quick start
 
-From a checkout with [stable Rust](https://rustup.rs/) and a native linker, run the following commands. The first download is about 285 MB. On macOS, the source build uses the Xcode command line tools. On Linux, install the OpenSSL development headers and `pkg-config`.
+You need an Apple Silicon Mac, [stable Rust](https://rustup.rs/) and the Xcode command line tools. The first model is a 285 MB download.
 
 ```sh
+git clone https://github.com/taha-mesbahi/silex
+cd silex
 ./install.sh
-"$HOME/.local/bin/silex" pull qwen
-"$HOME/.local/bin/silex" serve --speculate 0 --open
+export PATH="$HOME/.local/bin:$PATH"
+silex pull qwen
+silex serve --speculate 0 --open
 ```
 
-Open [127.0.0.1:8787](http://127.0.0.1:8787) and send a message. The page, fonts and API are all in the executable. Stop the server with Ctrl+C.
+The chat opens at [127.0.0.1:8787](http://127.0.0.1:8787). Press Ctrl+C to stop it.
 
-**For a better conversation**, use Qwen3 4B. The smaller model is useful for quick experiments but can repeat itself.
+The small model is good for a first try but repeats itself. For real conversations, use Qwen3 4B (2.3 GB):
 
 ```sh
-export PATH="$HOME/.local/bin:$PATH"
 silex pull qwen3
 silex serve --model qwen3 --speculate 0 --open
 ```
 
-On macOS, `Install.command` installs the binary for the current user, adds `~/Applications/Silex.command` and starts the chat. The launcher uses classic decoding and prefers Qwen3 if already present. A [packaging script](scripts/package.sh) makes a local archive with the compiled binary. It does not sign with a Developer ID or notarize the archive.
+You can also double-click `Install.command`. It installs Silex for your account and starts the chat. The build is not notarized by Apple. On Linux, the CPU path needs the OpenSSL headers and `pkg-config`.
 
-## Classic generation in v0.3
+## First token in v0.5
 
-We compared the same Qwen3 4B Instruct 2507 checkpoint with one active sequence, no speculation and no prefix reuse. On an M5 Pro with 48 GiB of memory, v0.3 cut the time to first token by **15–18%** relative to v0.2. After that token, Silex generated **1.3–12.8%** more tokens per second than MLX-LM in these runs.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/first-token-en.png">
+  <img src="docs/first-token-en.gif" alt="Time to first token on a 2,000-token prompt: Silex 0.4 takes 4.15 s, Silex 0.5 takes 2.09 s, MLX-LM takes 0.74 s">
+</picture>
 
-| Qwen3 4B · median tokens/s | Silex 0.2 | Silex 0.3 | MLX-LM | First token 0.3 / MLX-LM |
+| Median time to first token | Prompt | Silex 0.4 | Silex 0.5 | MLX-LM |
 |---|---:|---:|---:|---:|
-| Rainbow explanation · 96 tokens | 49.7 | **58.7** | 53.2 | 275 / 107 ms |
-| Python edit · 87 tokens | 58.7 | **63.0** | 55.8 | 499 / 208 ms |
-| French explanation · 128 tokens | 51.5 | **59.6** | 54.7 | 320 / 156 ms |
-| Workshop guide in French · 256 tokens | 49.5 | **54.5** | 53.8 | 500 / 179 ms |
+| Qwen3 4B shape | 32 tokens | 93 ms | **42 ms** | 39 ms |
+| | 128 tokens | 240 ms | **112 ms** | 66 ms |
+| | 512 tokens | 893 ms | **470 ms** | 194 ms |
+| | 2,000 tokens | 4,148 ms | **2,089 ms** | 743 ms |
+| Qwen3 8B shape | 32 tokens | 183 ms | **66 ms** | 69 ms |
+| | 512 tokens | 1,635 ms | **842 ms** | 341 ms |
 
-We measured six or eight runs per engine and reversed the order halfway through. MLX-LM finished the edit and workshop guide sooner. Total times were within 1.3% on the other two prompts. The small margins and run-to-run variation limit what one machine can tell us. [Timings, model hashes, raw outputs and reproduction steps](benchmarks/v0.3/README.md).
+These runs use random weights with the shapes of the real models, on an M5 Pro with 48 GiB. **MLX-LM remains faster on longer prompts** because it rounds activations to 16 bits. Silex splits each one into two 16-bit halves, which costs a second pass and keeps the precision. Version 0.5 has not been measured on real checkpoints yet. [Method, precision and limits](benchmarks/v0.5/README.md).
 
-**Output fidelity.** The default Metal path matched v0.2 on all 696 generated tokens in 14 returning regression cases. A new workshop prompt split after 134 matching tokens. The accelerated kernel changes FP32 rounding. With `--backend metal-strict`, the previous reduction order matched all 952 tokens across 15 cases. [Quality checks and limitations](benchmarks/v0.3/README.md#quality-checks).
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/split-en.png">
+  <img src="docs/split-en.gif" alt="An activation is split into two 16-bit halves, multiplied by 4-bit weights and summed in 32 bits. The relative error is 0.00000019, against 0.00028 with one half.">
+</picture>
 
-## What changes inside the engine?
-
-- **Q4 prompt processing** decodes 8 × 8 weight tiles into registers for full pages and shares rows across four positions for the final chunk.
-- **Q4 decode** shares activation loads and partial sums across output rows on wide models. Fusing Q/K/V and the two SwiGLU branches removes 108 Metal dispatches per token on Qwen3 4B. FP32 accumulation and the original KV precision are preserved.
-- **Classic generation** uses `--speculate 0`. Metal queues two dependent steps and resolves ties with the smallest token ID. Rust can stream the last token while the GPU evaluates the next one.
-- **Repeated prompts** reuse INT8 attention state in RAM or on disk. A partial page at the prompt boundary lets Silex reuse 45 tokens of a 46-token request, then compute fresh logits.
-- **Prompt lookup** is useful when the reply repeats the input. Try `--speculate 4`, the CLI default, to verify up to four proposals together. The [original v0.1 experiments](benchmarks/README.md#code-edit) include a Python edit, acceptance counts and prefix-cache timings.
-
-## Try the engine
-
-| Preset | Download | What it exercises |
-|---|---:|---|
-| [`qwen`](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit) | 285 MB | Fast setup, packed Q4, grouped-query attention |
-| [`qwen3`](https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit) | 2.3 GB | Chat, per-head Q/K normalization, 128-wide heads |
-| [`smol`](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) | 271 MB | BF16 input and per-matrix Q4/Q8 decisions |
+## Large models and memory
 
 ```sh
-silex run "Why is the sky blue?" --model qwen3 --speculate 0 --json
-silex run "Why is the sky blue?" --model qwen3 --speculate 0 --backend metal-strict
-silex pull smol
-silex inspect --model smol
-silex run "Write a two-line poem" --model smol --precision mixed
-silex bench "Explain binary search in detail" --runs 5 --speculate 0
-silex bench "Explain binary search in detail" --runs 5 --speculate 0 --reuse
+silex fit
+silex pull qwen3-30b-a3b
+silex serve --model qwen3-30b-a3b --memory-mib 6400 --context 512 --speculate 0 --open
 ```
 
-On SmolLM2, the mixed policy kept **71 matrices at Q8** and packed **140 at Q4**, using 96,436,224 bytes for those matrices. `inspect` shows the reason for each choice. Packed MLX weights keep their existing bit width.
+`silex fit` downloads nothing. It reads your free memory and shows how each model would run. When a model does not fit, Silex streams its layers from disk or keeps only the recently used experts.
 
-### Connect a client
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/experts-en.png">
+  <img src="docs/experts-en.gif" alt="Silex keeps 43 of 128 experts per layer. Process memory drops from 16.28 to 6.19 GiB.">
+</picture>
+
+| Real checkpoint, v0.4 | Memory | Tokens/s | MLX-LM tokens/s |
+|---|---:|---:|---:|
+| Qwen3 4B | 2.3 GiB | 73.6 | 75.7 |
+| Qwen3 8B | 4.5 GiB | 35.3 | 29.3 |
+| Qwen3 14B | 8.0 GiB | 18.1 | 15.8 |
+| Qwen3 32B | 17.4 GiB | 6.9 | 6.5 |
+| Qwen3 30B-A3B | 16.3 GiB | 113.1 | 59.3 |
+| Qwen3 30B-A3B, small expert cache | 6.2 GiB | 27.4 | |
+
+One short prompt, medians of three runs, in a lower power mode than the table above. MLX-LM returned the first token sooner on every dense model. [All results and caveats](benchmarks/v0.4/README.md).
+
+## Models
+
+| Preset | Download | Notes |
+|---|---:|---|
+| [`qwen`](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit) | 285 MB | Quick first try |
+| [`qwen3`](https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit) | 2.3 GB | Best start for chat |
+| [`qwen3-8b`](https://huggingface.co/mlx-community/Qwen3-8B-4bit) | 4.6 GB | Optional thinking with `--think` |
+| [`qwen3-14b`](https://huggingface.co/mlx-community/Qwen3-14B-4bit) | 8.3 GB | Optional thinking |
+| [`qwen3-32b`](https://huggingface.co/mlx-community/Qwen3-32B-4bit) | 18.4 GB | Optional thinking |
+| [`qwen3-30b-a3b`](https://huggingface.co/mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit) | 17.2 GB | Mixture of experts, fast for its size |
+| [`smol`](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) | 271 MB | Shows how Silex picks 4 or 8 bits per matrix |
+
+Downloads resume after an interruption. Silex checks the SHA-256 digest of every file before using it. `--model <folder>` loads your own compatible SafeTensors checkpoint.
+
+## Command line
+
+```sh
+silex run "Why is the sky blue?" --model qwen3 --speculate 0
+silex run "Name a bakery" --model qwen3 --temperature 0.8 --top-p 0.9 --seed 7
+silex run "List three fruits" --model qwen3 --stop "3." --json
+silex inspect --model smol
+silex bench "Explain binary search in detail" --runs 5 --speculate 0
+```
+
+Answers are greedy unless you set a temperature. `--backend metal-strict` keeps the original order of floating-point operations and never uses the matrix units.
+
+## Connect an app
 
 ```sh
 curl -N http://127.0.0.1:8787/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model":"silex","messages":[{"role":"user","content":"Explain a KV cache."}],"temperature":0,"stream":true}'
+  -d '{"model":"silex","messages":[{"role":"user","content":"Explain a KV cache."}],"stream":true}'
 ```
 
-The server also provides `POST /v1/messages`, `GET /v1/models` and `GET /health`. [Text API details and event formats](docs/api.md).
+Silex accepts text requests in the OpenAI and Anthropic formats, with streaming, sampling, seeds and stop sequences. [Routes, options and errors](docs/api.md).
 
-## Current scope
+## How it works
 
-| Path | Implementation and evidence |
-|---|---|
-| Metal | Specialized Q4/Q8 projections, tiled prefill, online attention and GPU token feedback. Tested on an M5 Pro. |
-| CPU | Rust reference path with parallel row products. Tested on macOS ARM64. |
-| Vulkan | Optional WGSL projections with CPU orchestration. Tested through MoltenVK on the same Mac. |
-| CUDA | Optional NVRTC projection kernels with CPU orchestration. Rust feature compiled. NVIDIA execution remains unverified. |
-| Speculation | Prompt lookup or a compatible draft model. Metal verifies candidates in one causal batch. Benefit varies with acceptance. |
-| Sparse experts | Experimental Qwen3-MoE CPU routing, lazy packing, concurrent experts and next-layer prefetch. Tested on a synthetic fixture. |
+- **Memory planner.** Silex counts weights, context, scratch buffers and cached prompts before loading. It reads packed weights straight into Metal buffers.
+- **Prompt reading.** On M5 GPUs, matrix products and attention use the matrix units. Pages of 64 tokens are queued two at a time so the GPU waits less.
+- **Generation.** One dispatch computes the query, key and value projections. Another computes both feed-forward branches. The GPU feeds each predicted token to the next step.
+- **Prompt reuse.** Attention state is saved in 8 bits, in RAM and on disk. A repeated or extended prompt skips what was already read.
+- **Speculation.** `--speculate 4`, the command line default, proposes tokens found in the prompt and verifies them together. It helps when the answer copies the input.
+- **Startup check.** The matrix kernels are checked against reference results at each start. Silex falls back to the older kernels if a check fails.
 
-**Alpha constraints.** One request at a time, greedy text generation and a fixed ChatML template. The loader accepts a subset of Llama, Qwen2, Qwen3 and Qwen3-MoE SafeTensors. No GGUF, multimodal inference, tools or continuous batching. [Supported layouts, flags and design trade-offs](docs/architecture.md).
+[Architecture and design trade-offs](docs/architecture.md)
 
-**Local data.** The server listens on IPv4 loopback without authentication. Model files and unencrypted reusable KV pages live under `SILEX_HOME` or the platform cache directory. Use `--disk-mib 0` to avoid reading and writing disk pages, and add `--ram-mib 0` to disable prefix reuse. Starting a new chat clears the visible transcript only.
+## Limits
+
+Silex is alpha software.
+
+- One request at a time, text only. No GGUF, images, tools or batching.
+- Qwen3, Qwen2, Qwen3-MoE and part of the Llama family, with a ChatML template.
+- Tested on one M5 Pro. M1 to M4 Macs use the previous kernels and have not been measured.
+- Vulkan is experimental. CUDA compiles but has never run on an NVIDIA GPU.
+- The API has no password. It listens on your machine only. Cached prompts are stored unencrypted in a private folder. `--disk-mib 0` turns that off. [Security notes](SECURITY.md).
 
 ## Development
 
 ```sh
-cargo test --locked
+cargo test --release --locked
 cargo clippy --locked --all-features --all-targets -- -D warnings
-cargo build --release --locked
-python3 scripts/smoke.py --model qwen
 ```
 
-The default Rust tests build small checkpoints offline. The two optional Metal quality tests require the local 4B preset. The optional smoke test needs the downloaded `qwen` preset. Python is used for testing, comparisons and release notices. MLX-LM is an optional benchmark dependency. For performance work, please include the model hash, hardware, context length, cache state, sample count and output IDs.
+The tests build small models offline. Three of them need the local `qwen3` preset and are skipped by default. For a performance change, please share the hardware, model hash, context length, number of runs and output IDs. [Benchmark protocol](benchmarks/README.md) · [Third-party materials](NOTICE.md) · [Changelog](CHANGELOG.md)
 
-[Architecture](docs/architecture.md) · [Benchmark protocol](benchmarks/README.md) · [Third-party materials](NOTICE.md)
+## Author
 
+Made by **[Taha MESBAHI](https://www.linkedin.com/in/tahamesbahi/)** ([LinkedIn](https://www.linkedin.com/in/tahamesbahi/), [GitHub](https://github.com/taha-mesbahi)).
 
-## License
-
-Silex is released under the [MIT License](LICENSE). Model weights, fonts and third-party libraries retain their own licenses.
+Released under the [MIT License](LICENSE). Models, fonts and libraries keep their own licenses.

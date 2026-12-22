@@ -13,11 +13,11 @@ use std::{
 type Packed = [Matrix; 3];
 type Slot = Arc<OnceLock<Packed>>;
 pub struct Experts {
-    router: Vec<f32>,
-    sources: Vec<[Source; 3]>,
+    pub(crate) router: Vec<f32>,
+    pub(crate) sources: Vec<[Source; 3]>,
     k: usize,
     renorm: bool,
-    bits: usize,
+    pub(crate) bits: usize,
     hot: Mutex<VecDeque<(usize, Slot)>>,
 }
 impl Experts {

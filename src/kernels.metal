@@ -1,5 +1,6 @@
 #include <metal_stdlib>
 using namespace metal;
+// SHARED
 // The Rust specializer inserts H, D, QH, KH, L, EPS and THETA before this file.
 // Metal weights contain contiguous packed codes followed by half2 scale/offset pairs.
 // A group covers 64 values. The first value occupies the least significant bits.
@@ -79,15 +80,6 @@ inline void unpack4(uint z,float2 ab,thread float4 &lo,thread float4 &hi) {
     hi=fma(xhi,scales,ab.y);
 }
 
-inline void store_projection(device float *y,device const float *aux,uint4 args,
-                             uint token,uint row,float val) {
-    uint idx=token*args.x+row;
-    if(args.y==1) val+=y[idx];
-    if(args.y==2) val+=aux[row];
-    if(args.y==3) {float gate=aux[idx];val*=gate/(1.0f+exp(-gate));}
-    y[idx]=val;
-}
-
 // Each lane decodes a word once for four positions. Two output rows share
 // each activation load. The reduction order matches single-token decoding.
 template<uint N>
@@ -106,7 +98,8 @@ inline void project_tile(device const uint *w, device const float4 *x,device flo
             unpack4(z,ab,lo[i],hi[i]);
         }
         for(uint t=0;t<4;t++) {
-            uint token=min(begin+t,args.w-1);
+            // The physical buffers include all four slots of the final tile.
+            uint token=begin+t;
             device const float4 *v=x+token*(N/4)+word*2;
             for(uint i=0;i<2;i++) {
                 acc[i][t]+=dot(lo[i],v[0]);
@@ -181,10 +174,10 @@ inline void verify2(device const uint *w, device const float4 *x,device float *y
         store_projection(y,aux,args,begin+t,row+i,acc[t][i]);
 }
 
-// One SIMD group handles 32 positions by eight Q4 output rows. Let Metal
+// One SIMD group handles T groups of eight positions by eight Q4 rows. Let Metal
 // tell us which two elements belong to each lane instead of assuming a
 // device-specific matrix layout. Each group owns a private 64-float scratchpad.
-template<uint N>
+template<uint N,uint T>
 inline void prefill4(device const uint *w,device const float *x,device float *y,
                      device const float *aux,uint4 args,uint group,uint lane,uint simd,
                      threadgroup float *scratch) {
@@ -201,8 +194,8 @@ inline void prefill4(device const uint *w,device const float *x,device float *y,
         r[j]=index/8;
         c[j]=row+index%8;
     }
-    simdgroup_float8x8 acc[4];
-    for(uint t=0;t<4;t++) acc[t]=make_filled_simdgroup_matrix<float,8,8>(0.f);
+    simdgroup_float8x8 acc[T];
+    for(uint t=0;t<T;t++) acc[t]=make_filled_simdgroup_matrix<float,8,8>(0.f);
     for(uint off=0;off<N;off+=64) {
         float2 par[2];
         for(uint j=0;j<2;j++)
@@ -214,14 +207,14 @@ inline void prefill4(device const uint *w,device const float *x,device float *y,
                 uint z=w[c[j]*(N/8)+(off+k)/8]>>(4*r[j]);
                 weights.thread_elements()[j]=fma(float(z&15),par[j].x,par[j].y);
             }
-            for(uint t=0;t<4;t++) {
+            for(uint t=0;t<T;t++) {
                 simdgroup_float8x8 activations;
                 simdgroup_load(activations,x+t*8*N+off+k,N);
                 simdgroup_multiply_accumulate(acc[t],activations,weights,acc[t]);
             }
         }
     }
-    for(uint t=0;t<4;t++)for(uint j=0;j<2;j++)
+    for(uint t=0;t<T;t++)for(uint j=0;j<2;j++)
         store_projection(y,aux,args,t*8+r[j],c[j],acc[t].thread_elements()[j]);
 }
 
@@ -265,11 +258,11 @@ inline void project(device const uint *w, device const float4 *x,device float *y
 }
 
 // The strict and unaligned paths keep the original per-word reduction.
-template<uint N, uint R, bool Pair>
+template<uint N, uint R, bool Pair, bool UseAffine=AFFINE>
 inline void dot4_rows(device const uint *w, device const uint *second,
                       device const float4 *x, uint rows, uint row, uint lane,
                       thread float (&acc)[R]) {
-    if(AFFINE && N%512==0) {
+    if(UseAffine && N%512==0) {
         float tile[1][R]={};
         affine_dot<N,R,Pair,1>(w,second,x,rows,row,lane,tile);
         for(uint i=0;i<R;i++) acc[i]=tile[0][i];
@@ -295,14 +288,14 @@ inline void dot4_rows(device const uint *w, device const uint *second,
     for(uint i=0;i<R;i++) acc[i]=simd_sum(acc[i]);
 }
 
-template<uint N>
+template<uint N,bool UseAffine=AFFINE>
 inline void decode(device const uint *w, device const float4 *x, device float *y,
                    device const float *aux, uint4 args, uint group, uint lane, uint simd) {
     constexpr uint R=DECODE_ROWS;
     uint row=(group*DECODE_GROUPS+simd)*R;
     if(row>=args.x) return;
     float acc[R]={};
-    dot4_rows<N,R,false>(w,w,x+args.z*(N/4),args.x,row,lane,acc);
+    dot4_rows<N,R,false,UseAffine>(w,w,x+args.z*(N/4),args.x,row,lane,acc);
     if(!lane) {
         for(uint i=0;i<R;i++) {
             store_projection(y,aux,args,0,row+i,acc[i]);
@@ -342,11 +335,6 @@ kernel void swiglu4(device const uint *gate [[buffer(0)]],device const uint *up 
         float g=acc[i*2];
         u[row+i]=acc[i*2+1]*(g/(1.0f+exp(-g)));
     }
-}
-
-constant uint STRIDE = 2*KH*(D+4)*L;
-inline device char *kv_address(device char *kv,uint t,uint layer,uint head) {
-    return kv+t*STRIDE+(2*KH*layer+head)*(D+4);
 }
 
 kernel void rotate_store(device float *q [[buffer(0)]],device float *k [[buffer(1)]],

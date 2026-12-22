@@ -1,0 +1,582 @@
+{
+  "hardware": "Apple M5 Pro",
+  "ram_gib": 48,
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "model": "qwen3",
+  "prompt": "<|im_start|>system\nYou are a helpful assistant.<|im_end|>\n<|im_start|>user\nReturn only the eight planet names in order from the Sun, separated by commas. Use English.<|im_end|>\n<|im_start|>assistant\n",
+  "prompt_ids": [
+    151644,
+    8948,
+    198,
+    2610,
+    525,
+    264,
+    10950,
+    17847,
+    13,
+    151645,
+    198,
+    151644,
+    872,
+    198,
+    5598,
+    1172,
+    279,
+    8063,
+    11580,
+    5036,
+    304,
+    1973,
+    504,
+    279,
+    8059,
+    11,
+    18663,
+    553,
+    76602,
+    13,
+    5443,
+    6364,
+    13,
+    151645,
+    198,
+    151644,
+    77091,
+    198
+  ],
+  "cap": 32,
+  "expected": "Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune",
+  "warmups": 1,
+  "runs": 3,
+  "sha256": {
+    "model.safetensors": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f"
+  },
+  "binary_sha256": "9acc7530a6f2a71b82016112652e7907446b0d139564a6c050e74aa99db57223",
+  "results": {
+    "baseline": {
+      "engine": {
+        "backend": "metal",
+        "context": 512,
+        "draft": false,
+        "kv_bytes_per_token": 76032,
+        "matrix_bytes": 2262528000,
+        "model": "qwen3",
+        "q4": 253,
+        "q8": 0,
+        "speculate": 0,
+        "version": "0.3.0"
+      },
+      "median": {
+        "ttft_ms": 77.883042,
+        "decode_tps": 102.74104569566614,
+        "total_ms": 253.63141700000003
+      },
+      "samples": [
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 0
+          },
+          "completion_tokens": 17,
+          "decode_passes": 18,
+          "decode_tps": 107.2279154474378,
+          "finish_reason": "stop",
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 241.840917,
+          "ttft_ms": 73.77300000000001
+        },
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 0
+          },
+          "completion_tokens": 17,
+          "decode_passes": 18,
+          "decode_tps": 102.74104569566614,
+          "finish_reason": "stop",
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 253.63141700000003,
+          "ttft_ms": 77.883042
+        },
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 0
+          },
+          "completion_tokens": 17,
+          "decode_passes": 18,
+          "decode_tps": 89.40052061834429,
+          "finish_reason": "stop",
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 310.455917,
+          "ttft_ms": 106.753709
+        }
+      ],
+      "ids": [
+        26716,
+        25455,
+        11,
+        48976,
+        11,
+        9237,
+        11,
+        21048,
+        11,
+        49689,
+        11,
+        49153,
+        11,
+        79670,
+        355,
+        11,
+        79624
+      ],
+      "peak_footprint_bytes": 3293564384,
+      "max_rss_bytes": 4674781184,
+      "wall_seconds_including_load_and_warmup": 3.4107212079979945,
+      "power_before": {
+        "supply": "AC Power",
+        "mode": "1"
+      },
+      "power_after": {
+        "supply": "AC Power",
+        "mode": "1"
+      },
+      "text": "Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune",
+      "correct": true,
+      "same_ids_as_resident": true
+    },
+    "resident": {
+      "engine": {
+        "backend": "metal",
+        "context": 512,
+        "draft": false,
+        "draft_memory": null,
+        "expert_cache": null,
+        "kv_bytes_per_token": 76032,
+        "matrix_bytes": 2262528000,
+        "memory": {
+          "budget_bytes": 3355443200,
+          "context": 512,
+          "estimated_bytes": 2465669120,
+          "expert_count": 0,
+          "expert_slots_per_layer": 0,
+          "kv_bytes": 38928384,
+          "max_context": 28244,
+          "minimum_bytes": 535470080,
+          "mode": "resident",
+          "prefix_ram_bytes": 0,
+          "resident_weights_bytes": 2262528000,
+          "scratch_and_overhead_bytes": 164212736,
+          "staging_bytes": 0,
+          "streamed_layers": 0,
+          "weights_bytes": 2262528000
+        },
+        "model": "qwen3",
+        "q4": 253,
+        "q8": 0,
+        "speculate": 0,
+        "version": "0.4.0"
+      },
+      "median": {
+        "ttft_ms": 177.409333,
+        "decode_tps": 73.62633664127567,
+        "total_ms": 482.792
+      },
+      "samples": [
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 0
+          },
+          "completion_tokens": 17,
+          "decode_passes": 18,
+          "decode_tps": 93.90661018137111,
+          "finish_reason": "stop",
+          "first_token_reused": false,
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 293.859,
+          "ttft_ms": 100.38725
+        },
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 0
+          },
+          "completion_tokens": 17,
+          "decode_passes": 18,
+          "decode_tps": 60.47685066921093,
+          "finish_reason": "stop",
+          "first_token_reused": false,
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 483.86179200000004,
+          "ttft_ms": 177.409333
+        },
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 0
+          },
+          "completion_tokens": 17,
+          "decode_passes": 18,
+          "decode_tps": 73.62633664127567,
+          "finish_reason": "stop",
+          "first_token_reused": false,
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 482.792,
+          "ttft_ms": 234.2515
+        }
+      ],
+      "ids": [
+        26716,
+        25455,
+        11,
+        48976,
+        11,
+        9237,
+        11,
+        21048,
+        11,
+        49689,
+        11,
+        49153,
+        11,
+        79670,
+        355,
+        11,
+        79624
+      ],
+      "peak_footprint_bytes": 2476149232,
+      "max_rss_bytes": 2673557504,
+      "wall_seconds_including_load_and_warmup": 2.1126737500017043,
+      "power_before": {
+        "supply": "AC Power",
+        "mode": "1"
+      },
+      "power_after": {
+        "supply": "AC Power",
+        "mode": "1"
+      },
+      "text": "Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune",
+      "correct": true,
+      "same_ids_as_resident": true
+    },
+    "limited": {
+      "engine": {
+        "backend": "metal",
+        "context": 512,
+        "draft": false,
+        "draft_memory": null,
+        "expert_cache": null,
+        "kv_bytes_per_token": 76032,
+        "matrix_bytes": 2262528000,
+        "memory": {
+          "budget_bytes": 1363148800,
+          "context": 512,
+          "estimated_bytes": 1330257920,
+          "expert_count": 0,
+          "expert_slots_per_layer": 0,
+          "kv_bytes": 38928384,
+          "max_context": 11397,
+          "minimum_bytes": 535470080,
+          "mode": "streamed",
+          "prefix_ram_bytes": 0,
+          "resident_weights_bytes": 1013575680,
+          "scratch_and_overhead_bytes": 164212736,
+          "staging_bytes": 113541120,
+          "streamed_layers": 22,
+          "weights_bytes": 2262528000
+        },
+        "model": "qwen3",
+        "q4": 253,
+        "q8": 0,
+        "speculate": 0,
+        "version": "0.4.0"
+      },
+      "median": {
+        "ttft_ms": 410.092291,
+        "decode_tps": 7.872360014832018,
+        "total_ms": 2563.8855
+      },
+      "samples": [
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 0
+          },
+          "completion_tokens": 17,
+          "decode_passes": 17,
+          "decode_tps": 7.693443677350675,
+          "finish_reason": "stop",
+          "first_token_reused": false,
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 2619.3395,
+          "ttft_ms": 413.408542
+        },
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 0
+          },
+          "completion_tokens": 17,
+          "decode_passes": 17,
+          "decode_tps": 8.038127685107666,
+          "finish_reason": "stop",
+          "first_token_reused": false,
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 2512.883416,
+          "ttft_ms": 403.963625
+        },
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 0
+          },
+          "completion_tokens": 17,
+          "decode_passes": 17,
+          "decode_tps": 7.872360014832018,
+          "finish_reason": "stop",
+          "first_token_reused": false,
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 2563.8855,
+          "ttft_ms": 410.092291
+        }
+      ],
+      "ids": [
+        26716,
+        25455,
+        11,
+        48976,
+        11,
+        9237,
+        11,
+        21048,
+        11,
+        49689,
+        11,
+        49153,
+        11,
+        79670,
+        355,
+        11,
+        79624
+      ],
+      "peak_footprint_bytes": 1340820672,
+      "max_rss_bytes": 1539801088,
+      "wall_seconds_including_load_and_warmup": 10.542205332982121,
+      "power_before": {
+        "supply": "AC Power",
+        "mode": "1"
+      },
+      "power_after": {
+        "supply": "AC Power",
+        "mode": "1"
+      },
+      "text": "Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune",
+      "correct": true,
+      "same_ids_as_resident": true
+    },
+    "repeat": {
+      "engine": {
+        "backend": "metal",
+        "context": 512,
+        "draft": false,
+        "draft_memory": null,
+        "expert_cache": null,
+        "kv_bytes_per_token": 76032,
+        "matrix_bytes": 2262528000,
+        "memory": {
+          "budget_bytes": 3355443200,
+          "context": 512,
+          "estimated_bytes": 2532777984,
+          "expert_count": 0,
+          "expert_slots_per_layer": 0,
+          "kv_bytes": 38928384,
+          "max_context": 28244,
+          "minimum_bytes": 535470080,
+          "mode": "resident",
+          "prefix_ram_bytes": 67108864,
+          "resident_weights_bytes": 2262528000,
+          "scratch_and_overhead_bytes": 164212736,
+          "staging_bytes": 0,
+          "streamed_layers": 0,
+          "weights_bytes": 2262528000
+        },
+        "model": "qwen3",
+        "q4": 253,
+        "q8": 0,
+        "speculate": 0,
+        "version": "0.4.0"
+      },
+      "median": {
+        "ttft_ms": 0.001166,
+        "decode_tps": 92.35300282209997,
+        "total_ms": 197.116208
+      },
+      "samples": [
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 38
+          },
+          "completion_tokens": 17,
+          "decode_passes": 18,
+          "decode_tps": 102.63008318142585,
+          "finish_reason": "stop",
+          "first_token_reused": true,
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 175.73683300000002,
+          "ttft_ms": 0.001083
+        },
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 38
+          },
+          "completion_tokens": 17,
+          "decode_passes": 18,
+          "decode_tps": 92.35300282209997,
+          "finish_reason": "stop",
+          "first_token_reused": true,
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 197.116208,
+          "ttft_ms": 0.001166
+        },
+        {
+          "accepted": 0,
+          "cache": {
+            "disk": 0,
+            "ram": 38
+          },
+          "completion_tokens": 17,
+          "decode_passes": 18,
+          "decode_tps": 71.88071395519135,
+          "finish_reason": "stop",
+          "first_token_reused": true,
+          "prompt_tokens": 38,
+          "proposed": 0,
+          "total_ms": 258.05962500000004,
+          "ttft_ms": 0.001917
+        }
+      ],
+      "ids": [
+        26716,
+        25455,
+        11,
+        48976,
+        11,
+        9237,
+        11,
+        21048,
+        11,
+        49689,
+        11,
+        49153,
+        11,
+        79670,
+        355,
+        11,
+        79624
+      ],
+      "peak_footprint_bytes": 2478344736,
+      "max_rss_bytes": 2673262592,
+      "wall_seconds_including_load_and_warmup": 1.5273158749914728,
+      "power_before": {
+        "supply": "AC Power",
+        "mode": "1"
+      },
+      "power_after": {
+        "supply": "AC Power",
+        "mode": "1"
+      },
+      "text": "Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune",
+      "correct": true,
+      "same_ids_as_resident": true
+    },
+    "mlx_lm": {
+      "ids": [
+        26716,
+        25455,
+        11,
+        48976,
+        11,
+        9237,
+        11,
+        21048,
+        11,
+        49689,
+        11,
+        49153,
+        11,
+        79670,
+        355,
+        11,
+        79624
+      ],
+      "median": {
+        "ttft_ms": 69.01866602129303,
+        "decode_tps": 75.74862436131451,
+        "total_ms": 327.880583005026
+      },
+      "samples": [
+        {
+          "prompt_tokens": 38,
+          "completion_tokens": 17,
+          "ttft_ms": 40.98687501391396,
+          "decode_tps": 100.6655990635063,
+          "total_ms": 217.50287499162368
+        },
+        {
+          "prompt_tokens": 38,
+          "completion_tokens": 17,
+          "ttft_ms": 69.01866602129303,
+          "decode_tps": 56.98865703007427,
+          "total_ms": 371.081083023455
+        },
+        {
+          "prompt_tokens": 38,
+          "completion_tokens": 17,
+          "ttft_ms": 89.15754201007076,
+          "decode_tps": 75.74862436131451,
+          "total_ms": 327.880583005026
+        }
+      ],
+      "power_before": {
+        "supply": "AC Power",
+        "mode": "1"
+      },
+      "power_after": {
+        "supply": "AC Power",
+        "mode": "1"
+      },
+      "text": "Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune",
+      "correct": true,
+      "same_ids_as_resident": true
+    }
+  },
+  "baseline_sha256": "fbe77d9ad973fa84153587e0caad6057e33df4a96188acbc7a774996be6c904d",
+  "mlx_lm": "0.32.2",
+  "mlx": "0.33.0"
+}

@@ -1,7 +1,11 @@
-use crate::engine::{Engine, Message, Run, chat};
+use crate::{
+    chat::{Message, Stopper, optional_text},
+    engine::{Ask, Engine, Run, Stats},
+    sampling::Sampling,
+};
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, State},
+    extract::{DefaultBodyLimit, State, rejection::JsonRejection},
     http::{StatusCode, header},
     response::{
         Html, IntoResponse, Response, Sse,
@@ -35,13 +39,71 @@ struct Request {
     max_completion_tokens: Option<usize>,
     #[serde(default)]
     stream: bool,
+    #[serde(default, deserialize_with = "optional_text")]
     system: Option<String>,
     temperature: Option<f32>,
+    top_p: Option<f32>,
+    seed: Option<u64>,
+    /// OpenAI accepts one string or a list. Anthropic uses `stop_sequences`.
+    #[serde(alias = "stop_sequences")]
+    stop: Option<OneOrMany>,
     tools: Option<Value>,
+    response_format: Option<Value>,
+    chat_template_kwargs: Option<TemplateOptions>,
     n: Option<u32>,
     #[serde(default)]
     silex_metrics: bool,
     stream_options: Option<Value>,
+}
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum OneOrMany {
+    One(String),
+    Many(Vec<String>),
+}
+#[derive(Deserialize)]
+struct TemplateOptions {
+    enable_thinking: Option<bool>,
+}
+impl Request {
+    /// Reject what would silently change the meaning of a reply.
+    fn unsupported(&self) -> Option<&'static str> {
+        let empty = |v: &Value| v.is_null() || v.as_array().is_some_and(Vec::is_empty);
+        if self.tools.as_ref().is_some_and(|v| !empty(v)) {
+            Some("tools are not supported")
+        } else if self.n.unwrap_or(1) != 1 {
+            Some("only n 1 is supported")
+        } else if self
+            .response_format
+            .as_ref()
+            .is_some_and(|f| !f.is_null() && f["type"] != "text")
+        {
+            Some("only the text response format is supported")
+        } else {
+            None
+        }
+    }
+    fn ask(&mut self) -> anyhow::Result<Ask> {
+        let stops = match self.stop.take() {
+            None => vec![],
+            Some(OneOrMany::One(stop)) => vec![stop],
+            Some(OneOrMany::Many(stops)) => stops,
+        };
+        Ok(Ask {
+            cap: self
+                .max_completion_tokens
+                .or(self.max_tokens)
+                .unwrap_or(256),
+            cache: true,
+            // Greedy unless the client asks for randomness.
+            sampling: Sampling::new(
+                self.temperature.unwrap_or(0.),
+                self.top_p.unwrap_or(1.),
+                self.seed,
+            )?,
+            stops: Stopper::new(stops)?,
+        })
+    }
 }
 #[derive(Clone, Copy, PartialEq)]
 enum Format {
@@ -78,22 +140,22 @@ impl Reply {
         json!({"id":self.id,"model":self.model,"created":self.time,"object":"chat.completion.chunk",
             "choices":[{"index":0,"delta":delta,"finish_reason":finish}]})
     }
-    fn message(&self, text: Value, reason: Option<&str>, input: usize, output: usize) -> Value {
+    fn message(&self, text: Value, input: usize, done: Option<&Stats>) -> Value {
         json!({"id":self.id,"model":self.model,"type":"message","role":"assistant","content":text,
-            "stop_reason":reason,"stop_sequence":null,"usage":{"input_tokens":input,"output_tokens":output}})
+            "stop_reason":done.map(anthropic_reason),"stop_sequence":done.and_then(|s|s.stop_sequence.as_ref()),
+            "usage":{"input_tokens":input,"output_tokens":done.map_or(0,|s|s.completion_tokens)}})
     }
     fn full(&self, result: Run) -> Value {
         let s = &result.stats;
         if self.format == Format::Anthropic {
             self.message(
                 json!([{"type":"text","text":result.text}]),
-                Some(anthropic_reason(s.finish_reason)),
                 s.prompt_tokens,
-                s.completion_tokens,
+                Some(s),
             )
         } else {
             json!({"id":self.id,"object":"chat.completion","created":self.time,"model":self.model,
-                "choices":[{"index":0,"message":{"role":"assistant","content":result.text},"finish_reason":s.finish_reason}],
+                "choices":[{"index":0,"message":{"role":"assistant","content":result.text},"finish_reason":openai_reason(s)}],
                 "usage":usage(s.prompt_tokens,s.completion_tokens)})
         }
     }
@@ -101,11 +163,17 @@ impl Reply {
 fn usage(n: usize, m: usize) -> Value {
     json!({"prompt_tokens":n,"completion_tokens":m,"total_tokens":n+m})
 }
-fn anthropic_reason(s: &str) -> &'static str {
-    if s == "stop" {
-        "end_turn"
-    } else {
-        "max_tokens"
+fn openai_reason(s: &Stats) -> &'static str {
+    match s.finish_reason {
+        "length" => "length",
+        _ => "stop",
+    }
+}
+fn anthropic_reason(s: &Stats) -> &'static str {
+    match s.finish_reason {
+        "stop" => "end_turn",
+        "stop_sequence" => "stop_sequence",
+        _ => "max_tokens",
     }
 }
 fn problem(code: StatusCode, message: &str) -> Response {
@@ -123,13 +191,13 @@ fn send(tx: &Sender, name: &str, data: Value) -> bool {
     }
     tx.blocking_send(Ok(event)).is_ok()
 }
-fn stream(tx: Sender, e: &mut Engine, reply: Reply, ids: Vec<u32>, cap: usize, req: Request) {
+fn stream(tx: Sender, e: &mut Engine, reply: Reply, ids: Vec<u32>, ask: Ask, req: Request) {
     let anthropic = reply.format == Format::Anthropic;
     if anthropic {
         send(
             &tx,
             "message_start",
-            json!({"type":"message_start","message":reply.message(json!([]),None,ids.len(),0)}),
+            json!({"type":"message_start","message":reply.message(json!([]),ids.len(),None)}),
         );
         send(
             &tx,
@@ -143,7 +211,7 @@ fn stream(tx: Sender, e: &mut Engine, reply: Reply, ids: Vec<u32>, cap: usize, r
             reply.chunk(json!({"role":"assistant","content":""}), None),
         );
     }
-    let out=e.run(&ids,cap,true,|piece,s|{
+    let out=e.run(&ids,ask,|piece,s|{
         if tx.is_closed(){return false;}
         if piece.is_empty(){return true;}
         if anthropic{
@@ -174,11 +242,11 @@ fn stream(tx: Sender, e: &mut Engine, reply: Reply, ids: Vec<u32>, cap: usize, r
         send(
             &tx,
             "message_delta",
-            json!({"type":"message_delta","delta":{"stop_reason":anthropic_reason(s.finish_reason),"stop_sequence":null},"usage":{"output_tokens":s.completion_tokens}}),
+            json!({"type":"message_delta","delta":{"stop_reason":anthropic_reason(&s),"stop_sequence":s.stop_sequence},"usage":{"output_tokens":s.completion_tokens}}),
         );
         send(&tx, "message_stop", json!({"type":"message_stop"}));
     } else {
-        let mut last = reply.chunk(json!({}), Some(s.finish_reason));
+        let mut last = reply.chunk(json!({}), Some(openai_reason(&s)));
         if req.silex_metrics {
             last["silex"] = json!(s);
         }
@@ -195,20 +263,29 @@ fn stream(tx: Sender, e: &mut Engine, reply: Reply, ids: Vec<u32>, cap: usize, r
         let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
     }
 }
-async fn generate(app: App, mut request: Request, format: Format) -> Response {
+async fn generate(
+    app: App,
+    body: Result<Json<Request>, JsonRejection>,
+    format: Format,
+) -> Response {
     let bad = |s: &str| problem(StatusCode::BAD_REQUEST, s);
+    let mut request = match body {
+        Ok(Json(request)) => request,
+        Err(e) => return problem(e.status(), &e.body_text()),
+    };
+    if let Some(reason) = request.unsupported() {
+        return bad(reason);
+    }
+    let ask = match request.ask() {
+        Ok(ask) => ask,
+        Err(e) => return bad(&e.to_string()),
+    };
     let Ok(engine) = app.engine.try_lock_owned() else {
         return problem(
             StatusCode::TOO_MANY_REQUESTS,
             "one active request at a time",
         );
     };
-    if request.temperature.is_some_and(|t| t != 0.)
-        || request.tools.is_some()
-        || request.n.unwrap_or(1) != 1
-    {
-        return bad("only greedy text generation is supported (temperature 0, n 1, no tools)");
-    }
     if request
         .model
         .as_ref()
@@ -225,13 +302,14 @@ async fn generate(app: App, mut request: Request, format: Format) -> Response {
             },
         );
     }
-    let cap = request
-        .max_completion_tokens
-        .or(request.max_tokens)
-        .unwrap_or(256);
+    let cap = ask.cap;
+    let thinking = request
+        .chat_template_kwargs
+        .as_ref()
+        .and_then(|o| o.enable_thinking);
     let messages = std::mem::take(&mut request.messages);
     let prepared = tokio::task::spawn_blocking(move || {
-        let ids = chat(&messages).and_then(|p| engine.encode(&p));
+        let ids = engine.chat(&messages, thinking);
         (engine, ids)
     })
     .await;
@@ -250,12 +328,12 @@ async fn generate(app: App, mut request: Request, format: Format) -> Response {
     let reply = Reply::new(engine.name.clone(), format);
     if request.stream {
         let (tx, rx) = mpsc::channel(32);
-        tokio::task::spawn_blocking(move || stream(tx, &mut engine, reply, ids, cap, request));
+        tokio::task::spawn_blocking(move || stream(tx, &mut engine, reply, ids, ask, request));
         return Sse::new(ReceiverStream::new(rx))
             .keep_alive(KeepAlive::default())
             .into_response();
     }
-    match tokio::task::spawn_blocking(move || engine.run(&ids, cap, true, |_, _| true)).await {
+    match tokio::task::spawn_blocking(move || engine.run(&ids, ask, |_, _| true)).await {
         Ok(Ok(out)) => Json(reply.full(out)).into_response(),
         Ok(Err(e)) => problem(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
         Err(_) => problem(StatusCode::INTERNAL_SERVER_ERROR, "generation failed"),
@@ -279,15 +357,23 @@ async fn loopback(request: axum::extract::Request, next: axum::middleware::Next)
         );
     }
     let mut response = next.run(request).await;
-    response.headers_mut().insert(
-        header::CONTENT_SECURITY_POLICY,
-        "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
-            .parse()
-            .unwrap(),
-    );
-    response
-        .headers_mut()
-        .insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
+    for (name, value) in [
+        (
+            header::CONTENT_SECURITY_POLICY,
+            "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+        ),
+        (header::CACHE_CONTROL, "no-store"),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        (header::REFERRER_POLICY, "no-referrer"),
+        (
+            header::HeaderName::from_static("cross-origin-resource-policy"),
+            "same-origin",
+        ),
+    ] {
+        response
+            .headers_mut()
+            .insert(name, header::HeaderValue::from_static(value));
+    }
     response
 }
 pub async fn serve(engine: Engine, port: u16, open: bool) -> anyhow::Result<()> {
@@ -341,11 +427,11 @@ pub async fn serve(engine: Engine, port: u16, open: bool) -> anyhow::Result<()> 
         )
         .route(
             "/v1/chat/completions",
-            post(|State(app), Json(req)| generate(app, req, Format::OpenAi)),
+            post(|State(app), body| generate(app, body, Format::OpenAi)),
         )
         .route(
             "/v1/messages",
-            post(|State(app), Json(req)| generate(app, req, Format::Anthropic)),
+            post(|State(app), body| generate(app, body, Format::Anthropic)),
         )
         .layer(DefaultBodyLimit::max(256 * 1024))
         .layer(axum::middleware::from_fn(loopback))

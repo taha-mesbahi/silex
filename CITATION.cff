@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: If you use Silex or its measurements, please cite it as below.
+title: Silex
+abstract: A local LLM inference engine for Apple Silicon, written in Rust and Metal.
+type: software
+authors:
+  - given-names: Taha
+    family-names: Mesbahi
+repository-code: https://github.com/taha-mesbahi/silex
+url: https://taha-mesbahi.github.io/silex/
+version: 0.5.0
+date-released: 2026-12-22
+license: MIT
+keywords:
+  - llm inference
+  - apple silicon
+  - metal
+  - rust
+  - quantization

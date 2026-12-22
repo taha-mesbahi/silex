@@ -10,7 +10,20 @@ use rayon::prelude::*;
 pub trait Projection: Send {
     fn project(&self, id: usize, x: &[f32]) -> Result<Vec<f32>>;
 }
-pub struct Cpu(pub Vec<u8>, pub Option<Box<dyn Projection>>);
+pub struct Cpu {
+    kv: Vec<u8>,
+    projection: Option<Box<dyn Projection>>,
+    logits: Vec<f32>,
+}
+impl Cpu {
+    pub fn new(kv: usize, projection: Option<Box<dyn Projection>>) -> Self {
+        Self {
+            kv: vec![0; kv],
+            projection,
+            logits: vec![],
+        }
+    }
+}
 
 fn dot<const B: usize>(w: &[u32], x: &[f32]) -> f32 {
     let mut acc = [0.; 8];
@@ -125,7 +138,10 @@ fn attention(c: &Config, kv: &[u8], q: &[f32], layer: usize, pos: usize) -> Vec<
 }
 impl Backend for Cpu {
     fn kv(&mut self) -> &mut [u8] {
-        &mut self.0
+        &mut self.kv
+    }
+    fn logits(&self, _: usize) -> &[f32] {
+        &self.logits
     }
     fn forward(
         &mut self,
@@ -135,7 +151,7 @@ impl Backend for Cpu {
         output: Output,
     ) -> Result<Vec<u32>> {
         let c = &m.c;
-        let project = |id: usize, x: &[f32]| match &self.1 {
+        let project = |id: usize, x: &[f32]| match &self.projection {
             Some(gpu) => gpu.project(id, x),
             None => Ok(mul(&m.matrices[id], x)),
         };
@@ -167,9 +183,9 @@ impl Backend for Cpu {
                 );
                 for (i, head) in k.chunks(c.dim()).chain(v.chunks(c.dim())).enumerate() {
                     let offset = pos * c.kv_stride() + (l * 2 * c.kv + i) * (c.dim() + 4);
-                    store(&mut self.0[offset..], head);
+                    store(&mut self.kv[offset..], head);
                 }
-                let a = attention(c, &self.0, &q, l, pos);
+                let a = attention(c, &self.kv, &q, l, pos);
                 add(&mut x, &project(layer.o, &a)?);
                 let n = rms(&x, &m.vectors[layer.post], c.eps);
                 let y = match &layer.mlp {
@@ -190,7 +206,8 @@ impl Backend for Cpu {
             }
             if output == Output::All || (output == Output::Last && t + 1 == ids.len()) {
                 let n = rms(&x, &m.vectors[m.norm], c.eps);
-                predictions.push(crate::argmax(&project(m.output, &n)?)?);
+                self.logits = project(m.output, &n)?;
+                predictions.push(crate::argmax(&self.logits)?);
             }
         }
         Ok(predictions)

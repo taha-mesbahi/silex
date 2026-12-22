@@ -1,9 +1,16 @@
 [package]
 name = "silex-inference"
-version = "0.3.0"
+version = "0.5.0"
 edition = "2024"
+rust-version = "1.89"
+authors = ["Taha Mesbahi"]
 license = "MIT"
-description = "Local mixed-precision transformer inference with Rust and Metal"
+description = "Local LLM inference engine for Apple Silicon in Rust and Metal"
+keywords = ["llm", "inference", "metal", "apple-silicon", "quantization"]
+categories = ["command-line-utilities", "science"]
+readme = "README.md"
+repository = "https://github.com/taha-mesbahi/silex"
+homepage = "https://taha-mesbahi.github.io/silex/"
 publish = false
 
 [[bin]]
@@ -30,12 +37,19 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "net",
 tokio-stream = "0.1"
 ureq = { version = "3", features = ["native-tls"], default-features = false }
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 metal = "0.33"
 objc = "0.2"
 
 [profile.release]
 codegen-units = 8
+
+# The objc macros test a cfg that only the retired clippy driver used to set.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("cargo-clippy"))'] }
 
 [features]
 vulkan = ["dep:wgpu", "dep:pollster"]

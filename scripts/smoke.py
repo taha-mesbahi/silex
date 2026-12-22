@@ -95,7 +95,8 @@ with tempfile.TemporaryDirectory() as work:
             == expected
         )
         metrics = chunks[-1]["silex"]
-        assert metrics["cache"]["ram"] == metrics["prompt_tokens"] - 1
+        assert metrics["cache"]["ram"] == metrics["prompt_tokens"]
+        assert metrics["first_token_reused"]
         if not args.speculate:
             assert metrics["proposed"] == metrics["accepted"] == 0
         messages = list(

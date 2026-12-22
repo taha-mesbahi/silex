@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="author" content="Taha Mesbahi">
+<link rel="canonical" href="{{page}}">
+<link rel="alternate" hreflang="en" href="{{site}}/">
+<link rel="alternate" hreflang="fr" href="{{site}}/fr/">
+<link rel="alternate" hreflang="x-default" href="{{site}}/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Silex">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{page}}">
+<meta property="og:image" content="{{site}}/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="{{social_alt}}">
+<meta property="og:locale" content="{{locale}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12131b">
+<link rel="icon" href="{{up}}mark.svg" type="image/svg+xml">
+<link rel="preload" href="{{up}}space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{up}}site.css">
+<script type="application/ld+json">{{structured}}</script>
+<script src="{{up}}site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+<header>
+  <a class="brand" href="./"><img src="{{up}}mark.svg" width="36" height="34" alt=""><span>Silex</span></a>
+  <nav aria-label="{{nav_label}}">
+    <a href="#models">{{nav_models}}</a>
+    <a href="#questions">{{nav_faq}}</a>
+    <a href="{{repository}}">GitHub</a>
+    <a href="{{other_url}}" lang="{{other_lang}}" hreflang="{{other_lang}}">{{other_name}}</a>
+  </nav>
+</header>
+<main id="main">
+  <section class="opening">
+    <h1>{{h1}}</h1>
+    <div class="intro">
+      <p class="lead">{{lead}}</p>
+      <p>{{lead_more}}</p>
+      <p class="go"><a class="button" href="#install">{{install_link}}</a> <a href="{{repository}}">{{source_link}}</a></p>
+    </div>
+  </section>
+
+  <section class="race" id="speed" data-race="{{race}}">
+    <h2>{{race_title}}</h2>
+    <div class="controls">
+      <div class="choices" role="group" aria-label="{{race_group}}">
+        {{choices}}
+        <span>{{race_unit}}</span>
+      </div>
+      <button type="button" class="replay">{{replay}}</button>
+    </div>
+    <ul class="lanes">
+      {{lanes}}
+    </ul>
+    <p class="note">{{race_note_html}}</p>
+  </section>
+
+  <section id="install">
+    <h2>{{install_title}}</h2>
+    <div class="install">
+      <pre tabindex="0"><code id="commands">git clone {{repository}} silex
+cd silex &amp;&amp; ./install.sh
+export PATH="$HOME/.local/bin:$PATH"
+silex pull qwen
+silex serve --speculate 0 --open</code></pre>
+      <div class="under">
+        <p>{{requirements}}</p>
+        <button type="button" class="copy" data-copy="commands" data-done="{{copied}}">{{copy}}</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="split">
+    <div class="words">
+      <h2>{{chat_title}}</h2>
+      <p>{{chat_text}}</p>
+      <p>{{chat_more}}</p>
+    </div>
+    <figure>
+      <img src="{{up}}chat-{{lang}}.png" width="1400" height="900" alt="{{chat_alt}}" loading="lazy" decoding="async">
+      <figcaption>{{chat_caption}}</figcaption>
+    </figure>
+  </section>
+
+  <section id="models">
+    <h2>{{models_title}}</h2>
+    <p class="wide">{{models_text_html}}</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="{{models_title}}">
+      <table>
+        <thead><tr><th scope="col">{{col_model}}</th><th scope="col">{{col_memory}}</th><th scope="col">{{col_speed}}</th><th scope="col">{{col_other}}</th></tr></thead>
+        <tbody>
+        {{models}}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">{{models_note_html}}</p>
+    <figure class="motion">
+      <img src="{{up}}experts-{{lang}}.png" data-motion="{{up}}experts-{{lang}}.gif" width="1200" height="460" alt="{{experts_alt}}" loading="lazy" decoding="async">
+      <button type="button" class="play" data-stop="{{stop}}">{{play}}</button>
+    </figure>
+  </section>
+
+  <section>
+    <h2>{{precision_title}}</h2>
+    <p class="wide">{{precision_text}}</p>
+    <figure class="motion">
+      <img src="{{up}}split-{{lang}}.png" data-motion="{{up}}split-{{lang}}.gif" width="1200" height="460" alt="{{split_alt}}" loading="lazy" decoding="async">
+      <button type="button" class="play" data-stop="{{stop}}">{{play}}</button>
+    </figure>
+  </section>
+
+  <section>
+    <h2>{{api_title}}</h2>
+    <p class="wide">{{api_text_html}}</p>
+    <pre tabindex="0"><code>curl -N http://127.0.0.1:8787/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"silex","stream":true,"messages":[{"role":"user","content":"{{api_prompt}}"}]}'</code></pre>
+  </section>
+
+  <section id="questions" class="faq">
+    <h2>{{faq_title}}</h2>
+    {{faq_items}}
+  </section>
+</main>
+<footer>
+  <p class="made">{{made_by}} {{author}}</p>
+  <ul>
+    <li><a href="{{repository}}">{{source}}</a></li>
+    <li><a href="{{repository}}/blob/main/benchmarks/README.md">{{measurements}}</a></li>
+    <li><a href="{{repository}}/blob/main/SECURITY.md">{{security}}</a></li>
+    <li><a href="{{repository}}/blob/main/LICENSE">{{license}}</a></li>
+    {{linkedin_item}}
+  </ul>
+</footer>
+</body>
+</html>

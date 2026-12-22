@@ -16,15 +16,15 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 root="$stage/$name"
 mkdir -p "$root/scripts" "$root/web"
-cp target/release/silex install.sh README.md README.fr.md NOTICE.md "$root/"
+cp target/release/silex install.sh README.md README.fr.md NOTICE.md SECURITY.md CHANGELOG.md CITATION.cff llms.txt "$root/"
 cp -R docs benchmarks "$root/"
-cp scripts/classic_bench.py scripts/verify_greedy.py scripts/compare_mlx.py scripts/smoke.py scripts/edit_bench.py scripts/mlx_reference.py "$root/scripts/"
+cp scripts/memory_bench.py scripts/classic_bench.py scripts/verify_greedy.py scripts/compare_mlx.py scripts/smoke.py scripts/edit_bench.py scripts/mlx_reference.py scripts/synthetic.py scripts/prompt_bench.py "$root/scripts/"
 python3 scripts/notices.py > "$root/THIRD_PARTY.txt"
 cp web/OFL.txt "$root/web/"
 cp LICENSE "$root/"
-# The local binary archive has no source tree. Point to the included notices.
-sed 's|\[packaging script\](scripts/package.sh)|packaging script in the source tree|' README.md > "$root/README.md"
-sed 's|\[the downloader\](src/hub.rs)|the source tree in src/hub.rs|' NOTICE.md > "$root/NOTICE.md"
+rm -rf "$root/docs/motion" "$root/docs/github.md" "$root/docs/social.png"
+cp src/presets.json "$root/"
+sed 's|src/presets.json|presets.json|' NOTICE.md > "$root/NOTICE.md"
 if [ "$os" = darwin ]; then
   cp Install.command "$root/"
   cp scripts/launch.command "$root/scripts/"
