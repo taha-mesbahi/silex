@@ -56,7 +56,7 @@ vulkan = ["dep:wgpu", "dep:pollster"]
 cuda = ["dep:cudarc"]
 
 [dependencies.wgpu]
-version = "26"
+version = "31"
 default-features = false
 features = ["std", "vulkan", "vulkan-portability", "metal", "wgsl"]
 optional = true
