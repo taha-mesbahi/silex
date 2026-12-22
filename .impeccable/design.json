@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T15:03:36Z",
+  "title": "Design System: Silex",
+  "extensions": {
+    "colorMeta": {
+      "hot": {
+        "role": "primary",
+        "displayName": "Hot orange",
+        "tonalRamp": [
+          "oklch(15% 0.0445 40.6)",
+          "oklch(26% 0.0875 40.6)",
+          "oklch(38% 0.1224 40.6)",
+          "oklch(49% 0.1495 40.6)",
+          "oklch(61% 0.1590 40.6)",
+          "oklch(72% 0.1431 40.6)",
+          "oklch(84% 0.0970 40.6)",
+          "oklch(95% 0.0350 40.6)"
+        ]
+      },
+      "hot-hover": {
+        "role": "primary",
+        "displayName": "Light orange",
+        "tonalRamp": [
+          "oklch(15% 0.0310 44.0)",
+          "oklch(26% 0.0609 44.0)",
+          "oklch(38% 0.0853 44.0)",
+          "oklch(49% 0.1041 44.0)",
+          "oklch(61% 0.1108 44.0)",
+          "oklch(72% 0.0997 44.0)",
+          "oklch(84% 0.0676 44.0)",
+          "oklch(95% 0.0244 44.0)"
+        ]
+      },
+      "on-hot": {
+        "role": "neutral",
+        "displayName": "Dark ink",
+        "tonalRamp": [
+          "oklch(15% 0.0070 40.5)",
+          "oklch(26% 0.0137 40.5)",
+          "oklch(38% 0.0192 40.5)",
+          "oklch(49% 0.0235 40.5)",
+          "oklch(61% 0.0250 40.5)",
+          "oklch(72% 0.0225 40.5)",
+          "oklch(84% 0.0152 40.5)",
+          "oklch(95% 0.0055 40.5)"
+        ]
+      },
+      "mint": {
+        "role": "secondary",
+        "displayName": "Mint",
+        "tonalRamp": [
+          "oklch(15% 0.0323 174.2)",
+          "oklch(26% 0.0635 174.2)",
+          "oklch(38% 0.0889 174.2)",
+          "oklch(49% 0.1085 174.2)",
+          "oklch(61% 0.1155 174.2)",
+          "oklch(72% 0.1039 174.2)",
+          "oklch(84% 0.0704 174.2)",
+          "oklch(95% 0.0254 174.2)"
+        ]
+      },
+      "violet": {
+        "role": "tertiary",
+        "displayName": "Violet",
+        "tonalRamp": [
+          "oklch(15% 0.0332 290.5)",
+          "oklch(26% 0.0652 290.5)",
+          "oklch(38% 0.0913 290.5)",
+          "oklch(49% 0.1114 290.5)",
+          "oklch(61% 0.1185 290.5)",
+          "oklch(72% 0.1067 290.5)",
+          "oklch(84% 0.0723 290.5)",
+          "oklch(95% 0.0261 290.5)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "tonalRamp": [
+          "oklch(15% 0.0046 279.2)",
+          "oklch(26% 0.0090 279.2)",
+          "oklch(38% 0.0125 279.2)",
+          "oklch(49% 0.0153 279.2)",
+          "oklch(61% 0.0163 279.2)",
+          "oklch(72% 0.0147 279.2)",
+          "oklch(84% 0.0099 279.2)",
+          "oklch(95% 0.0036 279.2)"
+        ]
+      },
+      "header": {
+        "role": "neutral",
+        "displayName": "Header graphite",
+        "tonalRamp": [
+          "oklch(15% 0.0056 275.8)",
+          "oklch(26% 0.0110 275.8)",
+          "oklch(38% 0.0154 275.8)",
+          "oklch(49% 0.0188 275.8)",
+          "oklch(61% 0.0200 275.8)",
+          "oklch(72% 0.0180 275.8)",
+          "oklch(84% 0.0122 275.8)",
+          "oklch(95% 0.0044 275.8)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel graphite",
+        "tonalRamp": [
+          "oklch(15% 0.0060 276.5)",
+          "oklch(26% 0.0118 276.5)",
+          "oklch(38% 0.0166 276.5)",
+          "oklch(49% 0.0202 276.5)",
+          "oklch(61% 0.0215 276.5)",
+          "oklch(72% 0.0194 276.5)",
+          "oklch(84% 0.0131 276.5)",
+          "oklch(95% 0.0047 276.5)"
+        ]
+      },
+      "composer": {
+        "role": "neutral",
+        "displayName": "Composer graphite",
+        "tonalRamp": [
+          "oklch(15% 0.0070 274.4)",
+          "oklch(26% 0.0138 274.4)",
+          "oklch(38% 0.0193 274.4)",
+          "oklch(49% 0.0236 274.4)",
+          "oklch(61% 0.0251 274.4)",
+          "oklch(72% 0.0226 274.4)",
+          "oklch(84% 0.0153 274.4)",
+          "oklch(95% 0.0055 274.4)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Slate divider",
+        "tonalRamp": [
+          "oklch(15% 0.0071 275.4)",
+          "oklch(26% 0.0139 275.4)",
+          "oklch(38% 0.0194 275.4)",
+          "oklch(49% 0.0237 275.4)",
+          "oklch(61% 0.0252 275.4)",
+          "oklch(72% 0.0227 275.4)",
+          "oklch(84% 0.0154 275.4)",
+          "oklch(95% 0.0055 275.4)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Cool white",
+        "tonalRamp": [
+          "oklch(15% 0.0015 275.0)",
+          "oklch(26% 0.0030 275.0)",
+          "oklch(38% 0.0042 275.0)",
+          "oklch(49% 0.0051 275.0)",
+          "oklch(61% 0.0054 275.0)",
+          "oklch(72% 0.0049 275.0)",
+          "oklch(84% 0.0033 275.0)",
+          "oklch(95% 0.0012 275.0)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted lavender",
+        "tonalRamp": [
+          "oklch(15% 0.0077 278.6)",
+          "oklch(26% 0.0151 278.6)",
+          "oklch(38% 0.0212 278.6)",
+          "oklch(49% 0.0258 278.6)",
+          "oklch(61% 0.0275 278.6)",
+          "oklch(72% 0.0247 278.6)",
+          "oklch(84% 0.0168 278.6)",
+          "oklch(95% 0.0060 278.6)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Welcome question",
+        "purpose": "Introduces the blank conversation."
+      },
+      "rate": {
+        "displayName": "Decode speed",
+        "purpose": "Highlights the most recent measured speed."
+      },
+      "title": {
+        "displayName": "Panel title",
+        "purpose": "Names the performance panel."
+      },
+      "group": {
+        "displayName": "Section title",
+        "purpose": "Groups context and engine details."
+      },
+      "author": {
+        "displayName": "Speaker",
+        "purpose": "Identifies each turn in the transcript."
+      },
+      "suggestion": {
+        "displayName": "Suggested prompt",
+        "purpose": "Labels an editable prompt suggestion."
+      },
+      "body": {
+        "displayName": "Conversation",
+        "purpose": "Supports long replies and multiple paragraphs."
+      },
+      "button": {
+        "displayName": "Action",
+        "purpose": "Labels the New chat button."
+      },
+      "value": {
+        "displayName": "Monospace value",
+        "purpose": "Aligns readings, the language switch and the output limit."
+      },
+      "code": {
+        "displayName": "Code block",
+        "purpose": "Preserves spacing in fenced code."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "button",
+        "value": "background .16s ease-out, color .16s ease-out",
+        "purpose": "Change button colors on hover."
+      },
+      {
+        "name": "context",
+        "value": "width .25s ease-out",
+        "purpose": "Show changes to the fraction of context in use."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "short-desktop-max-height",
+        "value": "820px"
+      },
+      {
+        "name": "drawer-max-width",
+        "value": "860px"
+      },
+      {
+        "name": "compact-max-width",
+        "value": "440px"
+      },
+      {
+        "name": "narrow-max-width",
+        "value": "375px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Send",
+      "kind": "button",
+      "refersTo": "send",
+      "description": "The same control shows a stop square during generation.",
+      "html": "<button type=\"button\" class=\"ds-send\" aria-label=\"Send\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M12 19V5m-6 6 6-6 6 6\"/></svg></button>",
+      "css": ".ds-send{background:transparent;color:var(--ink,#f2f3f7);border:0;cursor:pointer;display:flex;align-items:center;font:14px/1.5 system-ui,sans-serif;gap:8px;justify-content:center;padding:8px 12px;border-radius:9px;font-weight:550;font-size:14px;min-height:38px;transition:background .16s ease-out,color .16s ease-out}.ds-send:enabled:hover{background:#303344}.ds-send:disabled{opacity:.5;cursor:default}.ds-send:focus-visible{outline:2px solid var(--violet,#b8abff);outline-offset:3px}.ds-send svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}.ds-send{background:var(--hot,#ff8659);color:#241611;width:40px;height:40px;border-radius:12px}.ds-send svg{width:24px;height:24px;stroke-width:2.2}.ds-send:enabled:hover{background:#ffab87}@media(prefers-reduced-motion:reduce){.ds-send{transition:none}}"
+    },
+    {
+      "name": "New chat",
+      "kind": "button",
+      "refersTo": "new-chat",
+      "description": "Start a fresh conversation when the engine is idle.",
+      "html": "<button type=\"button\" class=\"ds-new-chat\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M12 5v14M5 12h14\"/></svg><span>New chat</span></button>",
+      "css": ".ds-new-chat{background:transparent;color:var(--ink,#f2f3f7);border:0;cursor:pointer;display:flex;align-items:center;font:14px/1.5 system-ui,sans-serif;gap:8px;justify-content:center;padding:8px 12px;border-radius:9px;font-weight:550;font-size:14px;min-height:38px;transition:background .16s ease-out,color .16s ease-out}.ds-new-chat:enabled:hover{background:#303344}.ds-new-chat:disabled{opacity:.5;cursor:default}.ds-new-chat:focus-visible{outline:2px solid var(--violet,#b8abff);outline-offset:3px}.ds-new-chat svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}.ds-new-chat{border:1px solid #484b5d}@media(prefers-reduced-motion:reduce){.ds-new-chat{transition:none}}"
+    },
+    {
+      "name": "Language",
+      "kind": "button",
+      "refersTo": "language",
+      "description": "The label names the language to switch to.",
+      "html": "<button type=\"button\" title=\"Français\" class=\"ds-language\">FR</button>",
+      "css": ".ds-language{background:transparent;color:var(--ink,#f2f3f7);border:0;cursor:pointer;display:flex;align-items:center;font:14px/1.5 system-ui,sans-serif;gap:8px;justify-content:center;padding:8px 12px;border-radius:9px;font-weight:550;font-size:14px;min-height:38px;transition:background .16s ease-out,color .16s ease-out}.ds-language:enabled:hover{background:#303344}.ds-language:disabled{opacity:.5;cursor:default}.ds-language:focus-visible{outline:2px solid var(--violet,#b8abff);outline-offset:3px}.ds-language svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}.ds-language{color:var(--muted,#a6a9bc);font:13px var(--mono,ui-monospace,SFMono-Regular,Consolas,monospace);padding:6px;min-width:36px}@media(prefers-reduced-motion:reduce){.ds-language{transition:none}}"
+    },
+    {
+      "name": "Suggested prompt",
+      "kind": "button",
+      "refersTo": "suggestion",
+      "description": "Select a suggestion to edit it in the composer.",
+      "html": "<button type=\"button\" class=\"ds-suggestion\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M14 2 4 14h7l-1 8 10-12h-7z\"/></svg>Explain how a rainbow forms.<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M5 12h14m-6-6 6 6-6 6\"/></svg></button>",
+      "css": ".ds-suggestion{background:transparent;color:var(--ink,#f2f3f7);border:0;cursor:pointer;display:flex;align-items:center;font:14px/1.5 system-ui,sans-serif;gap:8px;justify-content:center;padding:8px 12px;border-radius:9px;font-weight:550;font-size:14px;min-height:38px;transition:background .16s ease-out,color .16s ease-out}.ds-suggestion:enabled:hover{background:#303344}.ds-suggestion:disabled{opacity:.5;cursor:default}.ds-suggestion:focus-visible{outline:2px solid var(--violet,#b8abff);outline-offset:3px}.ds-suggestion svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}.ds-suggestion{width:100%;text-align:left;justify-content:start;padding:15px 4px;gap:16px;border-top:1px solid var(--line,#303341);border-radius:0;font:500 16px var(--face,Space,system-ui,sans-serif)}.ds-suggestion svg:first-child{color:var(--violet,#b8abff)}.ds-suggestion svg:last-child{margin-left:auto;color:var(--muted,#a6a9bc)}.ds-suggestion:enabled:hover{color:var(--hot,#ff8659);background:transparent}@media(max-width:860px){.ds-suggestion{font-size:15px;padding:13px 3px;gap:12px}}@media(prefers-reduced-motion:reduce){.ds-suggestion{transition:none}}"
+    },
+    {
+      "name": "Composer",
+      "kind": "input",
+      "refersTo": "composer",
+      "description": "The whole field gains a violet border when any control receives focus.",
+      "html": "<div class=\"ds-composer\"><textarea rows=\"2\" dir=\"auto\" aria-label=\"Message the local model\" placeholder=\"Message the local model…\"></textarea><div class=\"ds-tools\"><label>Output limit <select><option>64</option><option>128</option><option selected>256</option><option>512</option><option>1024</option></select></label><button type=\"button\" disabled class=\"ds-send\" aria-label=\"Send\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M12 19V5m-6 6 6-6 6 6\"/></svg></button></div></div>",
+      "css": ".ds-composer{color:var(--ink,#f2f3f7);font:15px/1.5 system-ui,sans-serif;padding:16px 16px 12px;border-radius:16px;border:1px solid #464a5f;background:#1e212e}.ds-composer:focus-within{border-color:var(--violet,#b8abff)}.ds-composer textarea{box-sizing:border-box;font:16px/1.5 system-ui,sans-serif;background:transparent;color:inherit;border:0;display:block;width:100%;resize:none;max-height:150px;caret-color:var(--hot,#ff8659);font-size:16px;outline:none!important;padding:0 3px}.ds-composer textarea::placeholder{color:var(--muted,#a6a9bc)}.ds-tools{display:flex;align-items:center;justify-content:space-between;margin-top:8px}.ds-tools label{display:flex;align-items:center;font-size:13px;color:var(--muted,#a6a9bc);gap:8px}.ds-tools select{background:transparent;border:0;cursor:pointer;font:13px var(--mono,ui-monospace,SFMono-Regular,Consolas,monospace);padding:5px;color:var(--ink,#f2f3f7)}.ds-tools select:focus-visible{outline:2px solid var(--violet,#b8abff);outline-offset:3px}.ds-composer button{background:transparent;color:var(--ink,#f2f3f7);border:0;cursor:pointer;display:flex;align-items:center;font:14px/1.5 system-ui,sans-serif;gap:8px;justify-content:center;padding:8px 12px;border-radius:9px;font-weight:550;font-size:14px;min-height:38px;transition:background .16s ease-out,color .16s ease-out}.ds-composer button:enabled:hover{background:#303344}.ds-composer button:disabled{opacity:.5;cursor:default}.ds-composer button:focus-visible{outline:2px solid var(--violet,#b8abff);outline-offset:3px}.ds-composer button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}.ds-composer button{background:var(--hot,#ff8659);color:#241611;width:40px;height:40px;border-radius:12px}.ds-composer button svg{width:24px;height:24px;stroke-width:2.2}.ds-composer button:enabled:hover{background:#ffab87}@media(max-width:860px){.ds-composer{padding:12px}.ds-composer textarea{height:42px}}@media(prefers-reduced-motion:reduce){.ds-composer button{transition:none}}"
+    },
+    {
+      "name": "Throughput",
+      "kind": "custom",
+      "refersTo": "throughput",
+      "description": "The chart waits for measured samples. The axis still shows the token count.",
+      "html": "<div class=\"ds-throughput\"><div class=\"ds-reading\"><strong>—</strong><span>tokens/s</span></div><svg viewBox=\"0 0 300 92\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"Average speed by token · — tokens/s\"><path d=\"M0 10H300M0 45H300M0 80H300\"/></svg><div class=\"ds-axis\"><span>Average speed by token</span><span>0 tokens</span></div></div>",
+      "css": ".ds-throughput{background:var(--panel,#1a1c27)}.ds-reading{display:flex;gap:12px;align-items:baseline;color:var(--mint,#6be0c2);font:14px var(--mono,ui-monospace,SFMono-Regular,Consolas,monospace)}.ds-reading strong{font:500 46px/1.1 var(--face,Space,system-ui,sans-serif);font-variant-numeric:tabular-nums;letter-spacing:-.04em}.ds-throughput svg{width:100%;height:clamp(64px,10vh,110px);margin:12px 0 1px}.ds-throughput path{stroke:#3b3e50;stroke-dasharray:3 5;stroke-width:1}.ds-axis{display:flex;align-items:center;justify-content:space-between;font:12px/1.5 system-ui,sans-serif;color:var(--muted,#a6a9bc);gap:8px}@media(min-width:861px) and (max-height:820px){.ds-reading strong{font-size:37px}.ds-throughput svg{height:64px}}"
+    },
+    {
+      "name": "Mobile performance strip",
+      "kind": "button",
+      "refersTo": "performance-strip",
+      "description": "The collapsed strip keeps speed and time to first token in view.",
+      "html": "<button type=\"button\" class=\"ds-performance-strip\" aria-expanded=\"false\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M2 12h5l4-9 4 18 3-9h4\"/></svg><span>Performance</span><span class=\"ds-mobile-rate\">—</span><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"m6 9 6 6 6-6\"/></svg></button>",
+      "css": ".ds-performance-strip{background:transparent;color:var(--ink,#f2f3f7);border:0;cursor:pointer;display:flex;align-items:center;font:14px/1.5 system-ui,sans-serif;gap:8px;justify-content:center;padding:8px 12px;border-radius:9px;font-weight:550;font-size:14px;min-height:38px;transition:background .16s ease-out,color .16s ease-out}.ds-performance-strip:enabled:hover{background:#303344}.ds-performance-strip:disabled{opacity:.5;cursor:default}.ds-performance-strip:focus-visible{outline:2px solid var(--violet,#b8abff);outline-offset:3px}.ds-performance-strip svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}.ds-performance-strip{width:100%;padding:11px 20px;color:#dadbed;background:var(--panel,#1a1c27);border-radius:0;font-size:13px}.ds-performance-strip svg:first-child{color:var(--mint,#6be0c2)}.ds-mobile-rate{margin-left:auto;color:var(--mint,#6be0c2);font:13px var(--mono,ui-monospace,SFMono-Regular,Consolas,monospace)}.ds-performance-strip svg:last-child{width:16px;margin-left:2px;color:var(--muted,#a6a9bc)}.ds-performance-strip[aria-expanded=\"true\"] svg:last-child{transform:rotate(180deg)}@media(max-width:440px){.ds-performance-strip{padding-inline:14px}.ds-mobile-rate,.ds-performance-strip span:first-of-type{font-size:12px}}@media(max-width:375px){.ds-performance-strip{gap:4px;padding-inline:9px}.ds-performance-strip svg:first-child{display:none}}@media(prefers-reduced-motion:reduce){.ds-performance-strip{transition:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The local inference console",
+    "overview": "Silex leaves space for a single conversation. The first prompt replaces the welcome screen with a transcript, keeping the composer in place. The orange bars beside the name return above the welcome question and give way to a small orange author label as the model replies.\n\nThe performance panel keeps its shape while the data changes. The chart starts with three guides. A mint line appears as the engine reports its speed. The rate, timing and context figures stay visible after generation ends so the reader can inspect the result at leisure.",
+    "keyCharacteristics": [
+      "One reading column with a persistent composer.",
+      "Orange for the model and its main action, mint for throughput, violet for context and focus.",
+      "Tabular figures with visible units and an explicit empty state.",
+      "English and French labels that fit the same controls."
+    ],
+    "rules": [
+      {
+        "name": "The measured speed rule",
+        "body": "Leave the rate as a dash until the engine reports at least two output tokens. Draw the trace only after two speed samples arrive.",
+        "section": "colors"
+      },
+      {
+        "name": "The numeric alignment rule",
+        "body": "Use tabular figures for the rate and detail values. Align each detail value to the right of its label and keep the rate and its unit on a common baseline.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep the stop control in the same place as the send control.",
+      "Do let French prompts wrap between the two icons and format readings for the selected language.",
+      "Do pair the context bar with a token count and percentage."
+    ],
+    "donts": [
+      "Don't fill an empty graph with sample data or turn missing measurements into zeros.",
+      "Don't let the performance panel cover the composer.",
+      "Don't load typefaces from a remote service."
+    ]
+  }
+}

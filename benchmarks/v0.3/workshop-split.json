@@ -1,0 +1,34 @@
+{
+  "case": "workshop",
+  "common_prefix_tokens": 134,
+  "metal_top3": [
+    {
+      "id": 549,
+      "probability": 0.21483380152095552
+    },
+    {
+      "id": 11,
+      "probability": 0.2132908745928866
+    },
+    {
+      "id": 834,
+      "probability": 0.21123541734241189
+    }
+  ],
+  "model": "qwen3",
+  "strict_top3": [
+    {
+      "id": 11,
+      "probability": 0.22153143601658928
+    },
+    {
+      "id": 834,
+      "probability": 0.21150130945678586
+    },
+    {
+      "id": 549,
+      "probability": 0.2113803220548312
+    }
+  ],
+  "total_variation": 0.011861807628511438
+}
